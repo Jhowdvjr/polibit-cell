@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polibit Cell: conserto de celular no Parque Santo Antônio</title>
+<meta name="description" content="Troca de tela, bateria e conector de carga no Parque Santo Antônio, São Paulo. Peça orçamento ou agende seu horário.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sora/index.css">
+<style>
+/* Paleta: noite, painel, cobalto, luz de tela, névoa */
+:root{--noite:#071426;--painel:#0f2440;--painel2:#1a3558;--cobalto:#2456e6;--luz:#8be4ff;--nevoa:#f1f5fb;--tinta:#0d1b30;--suave:#50617a;--borda:#8795ab;--fio:#d6deea;--erro:#b3202c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;font:400 1.0625rem/1.6 "Archivo Variable",Archivo,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:#fff}
+h1,h2,h3,.marca{font-family:"Sora Variable",Sora,"Archivo Variable","Segoe UI",sans-serif;line-height:1.14;margin:0;font-weight:650;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(2rem,4vw,3.1rem)}
+h2{font-size:clamp(1.6rem,3vw,2.3rem)}
+h3{font-size:1.15rem;letter-spacing:-.01em}
+p{margin:0;max-width:62ch}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+:focus-visible{outline:3px solid var(--cobalto);outline-offset:3px}
+footer :focus-visible{outline-color:var(--luz)}
+.w{max-width:1160px;margin:auto;padding-inline:22px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--fio)}
+header .w{display:flex;align-items:center;gap:30px;min-height:68px}
+.marca{font-size:1.25rem;text-decoration:none;margin-right:auto}
+header nav{display:flex;gap:28px}
+header nav a{text-decoration:none;padding:10px 0}
+header nav a:hover{text-decoration:underline;text-underline-offset:6px}
+.bt{display:inline-block;border:0;background:var(--cobalto);color:#fff;font-weight:650;padding:13px 22px;border-radius:4px;text-decoration:none;text-align:center}
+.bt:hover{background:#1a45c4}
+.bt2{background:#fff;color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.bt2:hover{background:var(--nevoa)}
+
+.hero{background:#e6ebf2}
+.hero .w{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:36px;padding-block:44px}
+.hero .txt>p{margin:18px 0 26px;font-size:1.125rem}
+.pecas{display:flex;flex-wrap:wrap;gap:8px}
+.pecas button{background:#fff;border:0;box-shadow:inset 0 0 0 1.5px var(--borda);border-radius:4px;padding:11px 17px;font-weight:600}
+.pecas button:hover{box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.pecas button[aria-pressed=true]{background:var(--tinta);color:#fff;box-shadow:none}
+.hero .txt>#diag{margin:14px 0 26px;min-height:3.2em;font-size:1.0625rem;color:#40506a}
+.acoes{display:flex;flex-wrap:wrap;gap:12px}
+.hero svg.fone{width:100%;max-height:460px;display:block}
+.peca{cursor:pointer}
+.peca .corpo{transition:transform .3s}
+.peca .fio{stroke:#6c7c92;stroke-width:1.5;fill:none}
+.peca .no{fill:#6c7c92}
+.peca text{fill:#40506a;font-size:19px;font-weight:600}
+.peca .aro{stroke:transparent;stroke-width:4;fill:none}
+.peca:hover .fio,.peca.on .fio,.peca.on .aro{stroke:var(--cobalto)}
+.peca.on .no{fill:var(--cobalto)}.peca.on text,.peca:hover text{fill:var(--tinta)}
+.peca.on .corpo{transform:translateY(-12px)}
+
+section{padding-block:80px}
+.sinais h2{max-width:20ch;margin-bottom:34px}
+.sinais dl{margin:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.sinais dl>div{padding:4px 30px;border-left:1px solid var(--fio);display:flex;flex-direction:column}
+.sinais dl>div:first-child{padding-left:0;border:0}
+.sinais dt{font:650 1.25rem/1.2 "Sora Variable",Sora,"Archivo Variable",sans-serif;margin-bottom:12px}
+.sinais dd{margin:0;display:flex;flex-direction:column;flex:1;align-items:flex-start}
+.sinais dd p+p{margin-top:12px}
+.sinais dd button{width:100%;margin-top:auto;background:#fff;color:var(--cobalto);border:0;box-shadow:inset 0 0 0 1.5px var(--cobalto);border-radius:4px;padding:13px 12px;font-weight:650;text-align:center}
+.sinais dd button:hover{background:var(--cobalto);color:#fff}
+.sinais dd p:last-of-type{margin-bottom:20px}
+.alerta{background:#fdeceb;color:#7c1620;padding:12px 14px;border-radius:6px;font-size:1rem}
+
+#aparelhos{background:var(--nevoa)}
+.barra{display:flex;flex-wrap:wrap;gap:18px 30px;align-items:end;justify-content:space-between;margin-top:26px}
+.barra .campo{flex:0 1 420px;margin:0}
+.op{display:flex;flex-wrap:wrap;gap:9px}
+.marcas{gap:0;border-radius:8px;overflow:hidden;background:#dde6f3}
+.marcas button{border:0;background:none;padding:13px 20px;font-weight:650}
+.marcas button:focus-visible{outline-offset:-4px}
+.marcas button[aria-pressed=true]{background:var(--noite);color:#fff}
+#conta{color:var(--suave);margin:18px 0 12px}
+#lista{background:#fff;border-radius:6px;padding:4px 26px}
+.linha+.linha{border-top:1px solid var(--fio)}
+.linha summary{display:flex;align-items:center;gap:12px;padding:19px 0;list-style:none}
+.linha summary::-webkit-details-marker{display:none}
+.linha summary span{color:var(--suave);margin-left:auto}
+.linha summary::after{content:"";width:9px;height:9px;border:solid var(--cobalto);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 4px 0 4px}
+.linha[open] summary::after{transform:rotate(225deg);margin-top:5px}
+.linha .op{padding-bottom:24px}
+.linha .op button{border:0;background:var(--nevoa);border-radius:6px;padding:10px 14px}
+.linha .op button:hover{background:var(--cobalto);color:#fff}
+
+.modo{display:inline-flex;margin:26px 0 32px;background:var(--nevoa);border-radius:8px;overflow:hidden}
+.modo button{background:none;border:0;padding:14px 24px;font-weight:650}
+.modo button:focus-visible{outline-offset:-4px}
+.modo button[aria-selected=true]{background:var(--noite);color:#fff}
+.grade{display:grid;grid-template-columns:1.5fr 1fr;gap:52px;align-items:start}
+fieldset{border:0;padding:0;margin:0 0 28px;min-width:0}
+legend,label.t{font-weight:650;padding:0;margin-bottom:9px;display:block}
+.op label{position:relative}
+.op input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.op label span{display:block;box-shadow:inset 0 0 0 1.5px var(--borda);background:#fff;border-radius:7px;padding:11px 16px;min-width:54px;text-align:center}
+.op input:hover+span{box-shadow:inset 0 0 0 1.5px var(--cobalto)}
+.op input:checked+span{background:var(--cobalto);box-shadow:none;color:#fff;font-weight:600}
+.op input:focus-visible+span{outline:3px solid var(--cobalto);outline-offset:3px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.campo{margin-bottom:24px}
+.campo input,.campo select,.campo textarea{width:100%;border:1.5px solid var(--borda);border-radius:7px;background:#fff;padding:13px}
+.erro{color:var(--erro);font-weight:600;margin-top:6px}
+.erro:empty{display:none}
+[hidden]{display:none!important}
+.resumo{background:var(--noite);color:#fff;border-radius:6px;padding:28px;position:sticky;top:94px}
+.resumo dl{margin:18px 0}
+.resumo dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--painel2)}
+.resumo dt{color:#a9bdd8}
+.resumo dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.resumo .bt{width:100%;margin-top:12px}
+.resumo :focus-visible{outline-color:var(--luz)}
+#preco{margin:20px 0}
+.caixa{position:relative;display:block;margin-bottom:28px}
+.caixa input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.caixa>span{display:grid;grid-template-columns:auto 1fr auto;gap:2px 14px;align-items:center;padding:16px;border-radius:7px;box-shadow:inset 0 0 0 1.5px var(--borda)}
+.caixa>span::before{content:"";grid-row:1/3;width:24px;height:24px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--borda);background:#fff}
+.caixa b{font-weight:650}.caixa strong{white-space:nowrap}
+.caixa small{grid-column:2/-1;font-size:1rem;color:var(--suave)}
+.caixa input:hover+span{box-shadow:inset 0 0 0 1.5px var(--cobalto)}
+.caixa input:checked+span{box-shadow:inset 0 0 0 2px var(--cobalto);background:#edf2ff}
+.caixa input:checked+span::before{box-shadow:none;background:var(--cobalto) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.500l4 4 8-9' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/100%}
+.caixa input:focus-visible+span{outline:3px solid var(--cobalto);outline-offset:3px}
+#p-op{display:grid;gap:10px;margin-top:14px}
+#p-op label{position:relative;display:block;cursor:pointer}
+#p-op input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#p-op label>span{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:baseline;padding:14px 16px;border-radius:6px;background:var(--painel);box-shadow:inset 0 0 0 1.5px #46658f}
+#p-op b{font-size:1.125rem}#p-op strong{font-size:1.375rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+#p-op small{grid-column:1/-1;margin:0;color:#c9d7ea}
+#p-op input:hover+span{background:var(--painel2)}
+#p-op input:checked+span{background:#fff;color:var(--tinta);box-shadow:none}
+#p-op input:checked+span small{color:var(--suave)}
+#p-op input:focus-visible+span{outline:3px solid var(--luz);outline-offset:2px}
+#p-val{font:650 1.75rem/1.25 "Sora Variable",Sora,"Archivo Variable",sans-serif;letter-spacing:-.02em}
+#p-obs{color:#c9d7ea;font-size:1rem;margin-top:12px;display:grid;gap:8px}
+#p-obs:empty{display:none}
+.resumo small{display:block;color:#a9bdd8;margin-top:14px;font-size:.9375rem}
+
+#loja{background:var(--nevoa)}
+.loja{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.loja h2{margin-bottom:18px}
+.loja address{font-style:normal;margin-bottom:24px;font-size:1.125rem}
+.loja table{width:100%;border-collapse:collapse}
+.loja th,.loja td{text-align:left;padding:13px 0;border-bottom:1px solid var(--fio);font-weight:400}
+.loja td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.estado{font-weight:650;margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.estado::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--borda)}
+.estado.aberto::before{background:#12925a}
+footer{background:var(--noite);color:#d4e0f0;padding-block:32px}
+footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
+@media(max-width:860px){
+ header nav{display:none}
+ .grade,.loja,.sinais dl{grid-template-columns:minmax(0,1fr)}
+ .hero .w{padding-block:34px;gap:18px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .hero .acoes .bt{padding-inline:16px}
+ section{padding-block:56px}
+ .sinais dl>div,.sinais dl>div:first-child{padding:22px 0;border:0;border-top:1px solid var(--fio)}
+ .resumo{position:static}.grade{gap:20px}.loja{gap:36px}
+ #lista{padding:4px 18px}
+}
+@media(min-width:600px){.sinais dd button{width:auto;padding-inline:26px}}
+@media(max-width:599px){
+ .hero .w{grid-template-columns:minmax(0,1fr)}
+ .hero svg.fone{max-height:380px}
+}
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+ <a class="marca" href="#topo">Polibit Cell</a>
+ <nav aria-label="Principal"><a href="#sinais">Consertos</a><a href="#aparelhos">Aparelhos</a><a href="#pedido" data-modo="orc">Orçamento</a><a href="#loja">Onde fica</a></nav>
+ <a class="bt" href="#pedido" data-modo="age">Agendar</a>
+</div></header>
+
+<main id="topo">
+<div class="hero"><div class="w">
+ <div class="txt">
+  <h1>Quebrou a tela? A bateria viciou? Não carrega mais?</h1>
+  <p>A gente conserta aqui no Parque Santo Antônio. Marque o que está com problema e chame no WhatsApp para saber o valor.</p>
+  <div class="pecas" role="group" aria-label="Peças com defeito">
+   <button type="button" data-p="Tela" aria-pressed="false">Tela</button>
+   <button type="button" data-p="Bateria" aria-pressed="false">Bateria</button>
+   <button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button>
+  </div>
+  <p id="diag" role="status"></p>
+  <div class="acoes"><a class="bt" href="#pedido" data-modo="orc">Pedir orçamento</a><a class="bt bt2" href="#pedido" data-modo="age">Agendar horário</a></div>
+ </div>
+ <svg class="fone" viewBox="0 0 620 600" aria-hidden="true">
+  <defs>
+   <linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1d2836"/><stop offset="1" stop-color="#34445a"/></linearGradient>
+   <linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dfe8f4"/><stop offset="1" stop-color="#8fa3bf"/></linearGradient>
+   <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#33475f"/><stop offset="1" stop-color="#1c2b3f"/></linearGradient>
+  </defs>
+  <g transform="matrix(.866 .5 -.866 .5 290 312)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 311)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 310)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 309)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 308)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 307)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 306)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 305)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 304)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 303)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 302)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g><g transform="matrix(.866 .5 -.866 .5 290 301)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#5d7290"/></g>
+  <g transform="matrix(.866 .5 -.866 .5 290 300)">
+   <rect width="150" height="300" rx="22" fill="url(#gm)"/><rect x="6" y="6" width="138" height="288" rx="17" fill="#13243b"/>
+   <rect x="14" y="14" width="122" height="84" rx="8" fill="#1f5a45"/>
+   <path d="M22 88h26v-14M60 90V66h18M98 90v-9h28M22 70h12V60M128 22v26h-12" fill="none" stroke="#6aa58c" stroke-width="1.600"/>
+   <rect x="22" y="22" width="34" height="32" rx="3" fill="#0b1626"/><rect x="28" y="28" width="22" height="20" rx="1" fill="#24364f"/>
+   <rect x="66" y="24" width="24" height="24" rx="3" fill="#0b1626"/><rect x="86" y="58" width="42" height="20" rx="3" fill="#9fb2cb"/>
+   <circle cx="110" cy="34" r="10" fill="#0b1626"/><circle cx="110" cy="34" r="5" fill="#2f5f93"/>
+   <rect x="20" y="108" width="110" height="142" rx="8" fill="#0b1626"/>
+   <rect x="14" y="258" width="122" height="30" rx="6" fill="#1f5a45"/><path d="M24 273h26M100 273h26" stroke="#6aa58c" stroke-width="1.600"/><rect x="54" y="262" width="42" height="34" fill="#0b1626"/>
+  </g>
+  <g class="peca" data-p="Conector de carga"><path class="fio" d="M56 520v48h44"/><circle class="no" cx="56" cy="520" r="4"/><text x="110" y="574">Conector de carga</text>
+   <g class="corpo"><g transform="matrix(.866 .5 -.866 .5 290 308)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 307)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 306)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 305)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 304)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 303)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 302)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 301)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#4d617d"/></g><g transform="matrix(.866 .5 -.866 .5 290 300)"><rect x="40" y="318" width="70" height="48" rx="6" fill="#1f5a45"/><rect class="aro" x="40" y="318" width="70" height="48" rx="6"/>
+    <rect x="54" y="340" width="42" height="24" rx="8" fill="url(#gm)"/><rect x="60" y="347" width="30" height="10" rx="5" fill="#0b1626"/><path d="M52 322v10M60 322v10M68 322v10M76 322v10M84 322v10M92 322v10M100 322v10" stroke="#e8c777" stroke-width="3.500"/></g></g></g>
+  <g class="peca" data-p="Bateria"><path class="fio" d="M330 282h118"/><circle class="no" cx="448" cy="282" r="4"/><text x="460" y="288">Bateria</text>
+   <g class="corpo"><g transform="matrix(.866 .5 -.866 .5 290 180)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 179)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 178)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 177)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 176)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 175)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 174)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 173)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 172)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 171)"><rect x="22" y="94" width="106" height="144" rx="8" fill="#0e1826"/></g><g transform="matrix(.866 .5 -.866 .5 290 170)"><rect x="22" y="94" width="106" height="144" rx="8" fill="url(#gb)"/><rect class="aro" x="22" y="94" width="106" height="144" rx="8"/>
+    <rect x="58" y="82" width="34" height="14" rx="2" fill="#e8c777"/><rect x="34" y="112" width="82" height="5" rx="2.500" fill="#8fa3bf"/><rect x="34" y="124" width="54" height="5" rx="2.500" fill="#62789a"/>
+    <path d="M34 222h20M44 212v20M96 222h20" stroke="#dfe8f4" stroke-width="4"/><rect x="34" y="142" width="82" height="50" rx="2" fill="#d5dde8"/><path d="M42 154h50M42 164h62M42 174h38" stroke="#33475f" stroke-width="3"/></g></g></g>
+  <g class="peca" data-p="Tela"><path class="fio" d="M412 112h36"/><circle class="no" cx="448" cy="112" r="4"/><text x="460" y="118">Tela</text>
+   <g class="corpo"><g transform="matrix(.866 .5 -.866 .5 290 43)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 42)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 41)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 40)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 39)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 38)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 37)"><rect x="0" y="0" width="150" height="300" rx="22" fill="#040b16"/></g><g transform="matrix(.866 .5 -.866 .5 290 36)"><rect width="150" height="300" rx="22" fill="#0a1424"/><rect x="5" y="5" width="140" height="290" rx="18" fill="url(#gt)"/><rect class="aro" x="2" y="2" width="146" height="296" rx="20"/>
+    <rect x="56" y="13" width="38" height="10" rx="5" fill="#0a1424"/><path d="M5 210 145 70v75L5 285z" fill="#fff" opacity=".1"/>
+    <path d="M145 86 98 122 60 100M98 122l12 54 35 18M110 176l-50 42M98 122 70 164M60 100 34 104M70 164l-28 6M110 176l-6 40" fill="none" stroke="#fff" stroke-width="1.700" opacity=".95"/></g></g></g>
+ </svg>
+</div></div>
+
+<section id="sinais"><div class="w sinais">
+ <h2>Como saber qual é o problema</h2>
+ <dl>
+  <div><dt>Tela</dt><dd><p>Vidro trincado, manchas, listras, toque que falha ou imagem que não aparece, mesmo com o celular tocando.</p><button type="button" data-ir="Tela" aria-label="Pedir orçamento de tela">Pedir orçamento</button></dd></div>
+  <div><dt>Bateria</dt><dd><p>A carga acaba rápido, o celular desliga do nada ou só funciona ligado na tomada.</p><p class="alerta">Bateria estufada ou tampa levantando: desligue o aparelho, não carregue e não aperte. Avise a loja antes de trazer.</p><button type="button" data-ir="Bateria" aria-label="Pedir orçamento de bateria">Pedir orçamento</button></dd></div>
+  <div><dt>Conector de carga</dt><dd><p>O cabo fica frouxo, só carrega em uma posição ou não carrega. Antes, teste com outro cabo e outro carregador.</p><button type="button" data-ir="Conector de carga" aria-label="Pedir orçamento de conector">Pedir orçamento</button></dd></div>
+ </dl>
+</div></section>
+
+<section id="aparelhos"><div class="w">
+ <h2>Encontre seu aparelho</h2>
+ <div class="barra"><div class="campo"><label class="t" for="busca">Buscar modelo</label><input id="busca" type="search" placeholder="Ex.: A32, iPhone 13, G54" autocomplete="off"></div>
+ <div class="op marcas" id="marcas" role="group" aria-label="Marca"></div></div>
+ <p id="conta" role="status"></p>
+ <div id="lista"></div>
+</div></section>
+
+<section id="pedido"><div class="w">
+ <h2>Orçamento e agendamento</h2>
+ <div class="modo" role="tablist" aria-label="Tipo de pedido">
+  <button type="button" role="tab" id="t-orc" aria-controls="form" aria-selected="true">Pedir orçamento</button>
+  <button type="button" role="tab" id="t-age" aria-controls="form" aria-selected="false">Agendar horário</button>
+ </div>
+ <form id="form" class="grade" novalidate role="tabpanel" aria-labelledby="t-orc">
+  <div>
+   <fieldset><legend>O que precisa de conserto?</legend>
+    <div class="op" id="ps">
+     <label><input type="checkbox" name="peca" value="Tela"><span>Tela</span></label>
+     <label><input type="checkbox" name="peca" value="Bateria"><span>Bateria</span></label>
+     <label><input type="checkbox" name="peca" value="Conector de carga"><span>Conector de carga</span></label>
+     <label><input type="checkbox" name="peca" value="Não sei o defeito"><span>Não sei</span></label>
+    </div><p class="erro" id="e-peca" role="alert"></p></fieldset>
+   <div class="dois">
+    <div class="campo"><label class="t" for="marca">Marca</label><select id="marca"><option value="">Escolha a marca</option><option>Samsung</option><option>Apple (iPhone)</option><option>Motorola</option><option>Xiaomi</option><option>Outra</option></select><p class="erro" id="e-marca" role="alert"></p></div>
+    <div class="campo"><label class="t" for="modelo">Modelo</label><input id="modelo" maxlength="60" placeholder="Ex.: Galaxy A15"><p class="erro" id="e-modelo" role="alert"></p></div>
+   </div>
+   <div id="agenda" hidden>
+    <fieldset><legend>Dia</legend><div class="op" id="dias"></div><p class="erro" id="e-dia" role="alert"></p></fieldset>
+    <fieldset><legend>Horário</legend><div class="op" id="horas"></div><p class="erro" id="e-hora" role="alert"></p></fieldset>
+   </div>
+   <fieldset id="prazo"><legend>Para quando você precisa?</legend><div class="op">
+     <label><input type="radio" name="quando" value="Hoje"><span>Hoje</span></label>
+     <label><input type="radio" name="quando" value="Amanhã"><span>Amanhã</span></label>
+     <label><input type="radio" name="quando" value="Em até 7 dias"><span>Em até 7 dias</span></label>
+     <label><input type="radio" name="quando" value="Em até 15 dias"><span>Em até 15 dias</span></label>
+     <label><input type="radio" name="quando" value="Só pesquisando"><span>Só pesquisando</span></label>
+    </div><p class="erro" id="e-quando" role="alert"></p></fieldset>
+   <label class="caixa" id="cx-prio"><input type="checkbox" id="prio"><span><b>Quero prioridade</b><strong id="v-prio"></strong><small>A gente para o que está fazendo e atende você primeiro.</small></span></label>
+   <div class="campo"><label class="t" for="nome">Seu nome</label><input id="nome" maxlength="60" autocomplete="name"><p class="erro" id="e-nome" role="alert"></p></div>
+   <div class="campo"><label class="t" for="obs">O que aconteceu? (opcional)</label><textarea id="obs" rows="3" maxlength="400" placeholder="Ex.: caiu no chão e o toque parou"></textarea></div>
+  </div>
+  <aside class="resumo" aria-label="Resumo do pedido">
+   <h3 id="r-tit">Seu orçamento</h3><dl id="r"></dl>
+   <div id="preco" role="status" hidden><p id="p-val"></p><div id="p-op" role="radiogroup" aria-label="Escolha a tela"></div><p id="p-obs"></p></div>
+   <button class="bt" id="env">Enviar pelo WhatsApp</button>
+   <div id="pronto" role="status" hidden><p>Pedido montado. Se o WhatsApp não abriu, use o botão abaixo.</p><a class="bt" id="zap" target="_blank" rel="noopener">Abrir WhatsApp</a></div>
+   <small id="r-nota"></small>
+  </aside>
+ </form>
+</div></section>
+
+<section id="loja"><div class="w loja">
+ <div><h2>Traga seu celular até a loja</h2>
+  <address>Rua Expedito de Oliveira Santos, 1381<br>Parque Santo Antônio, São Paulo, SP<br>CEP 05821-050</address>
+  <a class="bt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Polibit+Cell+Rua+Expedito+de+Oliveira+Santos+1381+S%C3%A3o+Paulo">Ver no mapa</a>
+ </div>
+ <div><p class="estado" id="estado"></p>
+  <table><tbody><tr><th scope="row">Segunda a sexta</th><td>8h às 18h</td></tr><tr><th scope="row">Sábado e domingo</th><td>Fechado</td></tr><tr><th scope="row">Telefone</th><td><a href="tel:+5511967892909">(11) 96789-2909</a></td></tr><tr><th scope="row">Pagamento</th><td>Cartão de débito e crédito</td></tr></tbody></table>
+ </div>
+</div></section>
+</main>
+<footer><div class="w"><span>Polibit Cell, assistência técnica</span><a href="mailto:polibitassistenciatecnica@gmail.com">polibitassistenciatecnica@gmail.com</a></div></footer>
+
+<script>
+// ===== Dados da loja: altere aqui =====
+const TAXA_PRIORIDADE=70; // em reais
+const LOJA={whatsapp:'5511967892909',abre:8,fecha:18,diasNaAgenda:8,fechado:['01-01','12-25']}; // fechado: MM-DD
+// Catálogo: para incluir ou tirar um modelo, edite a lista. Separe por vírgula.
+const APARELHOS={
+Samsung:{
+ 'Galaxy A':'A01,A01 Core,A02,A02s,A03,A03s,A03 Core,A04,A04e,A04s,A05,A05s,A06,A06 5G,A07,A10,A10s,A11,A12,A13,A13 5G,A14,A14 5G,A15,A15 5G,A16,A16 5G,A17,A17 5G,A20,A20s,A21s,A22,A22 5G,A23,A23 5G,A24,A25 5G,A26 5G,A30,A30s,A31,A32,A32 5G,A33 5G,A34 5G,A35 5G,A36 5G,A37 5G,A50,A51,A52,A52 5G,A52s 5G,A53 5G,A54 5G,A55 5G,A56 5G,A57 5G,A70,A71,A72,A73 5G,A80',
+ 'Galaxy S':'S8,S8+,S9,S9+,S10e,S10,S10+,S10 Lite,S20,S20+,S20 Ultra,S20 FE,S20 FE 5G,S21,S21+,S21 Ultra,S21 FE,S22,S22+,S22 Ultra,S23,S23+,S23 Ultra,S23 FE,S24,S24+,S24 Ultra,S24 FE,S25,S25+,S25 Ultra,S25 Edge,S25 FE,S26,S26+,S26 Ultra',
+ 'Galaxy M':'M10,M12,M13,M14 5G,M15 5G,M20,M21s,M22,M23 5G,M30,M31,M32,M33 5G,M34 5G,M35 5G,M51,M52 5G,M53 5G,M54 5G,M55 5G,M62',
+ 'Galaxy Note':'Note 8,Note 9,Note 10,Note 10+,Note 10 Lite,Note 20,Note 20 Ultra',
+ 'Galaxy J':'J2 Core,J4,J4+,J4 Core,J5,J5 Prime,J5 Pro,J6,J6+,J7,J7 Prime,J7 Pro,J8',
+ 'Galaxy Z':'Z Flip,Z Flip3,Z Flip4,Z Flip5,Z Flip6,Z Flip7,Z Fold2,Z Fold3,Z Fold4,Z Fold5,Z Fold6,Z Fold7'},
+Apple:{
+ 'iPhone 6 a SE':'iPhone 6,iPhone 6 Plus,iPhone 6s,iPhone 6s Plus,iPhone 7,iPhone 7 Plus,iPhone 8,iPhone 8 Plus,iPhone SE (1ª geração),iPhone SE (2ª geração),iPhone SE (3ª geração)',
+ 'iPhone X e 11':'iPhone X,iPhone XR,iPhone XS,iPhone XS Max,iPhone 11,iPhone 11 Pro,iPhone 11 Pro Max',
+ 'iPhone 12 e 13':'iPhone 12 mini,iPhone 12,iPhone 12 Pro,iPhone 12 Pro Max,iPhone 13 mini,iPhone 13,iPhone 13 Pro,iPhone 13 Pro Max',
+ 'iPhone 14 e 15':'iPhone 14,iPhone 14 Plus,iPhone 14 Pro,iPhone 14 Pro Max,iPhone 15,iPhone 15 Plus,iPhone 15 Pro,iPhone 15 Pro Max',
+ 'iPhone 16 a 18':'iPhone 16e,iPhone 16,iPhone 16 Plus,iPhone 16 Pro,iPhone 16 Pro Max,iPhone 17e,iPhone 17,iPhone Air,iPhone 17 Pro,iPhone 17 Pro Max,iPhone 18 Pro,iPhone 18 Pro Max,iPhone Duo'},
+Motorola:{
+ 'Moto G':'Moto G6,Moto G6 Play,Moto G6 Plus,Moto G7,Moto G7 Play,Moto G7 Power,Moto G7 Plus,Moto G8,Moto G8 Play,Moto G8 Plus,Moto G8 Power,Moto G8 Power Lite,Moto G9 Play,Moto G9 Power,Moto G9 Plus,Moto G04,Moto G04s,Moto G05,Moto G06,Moto G10,Moto G13,Moto G14,Moto G15,Moto G17,Moto G20,Moto G22,Moto G23,Moto G24,Moto G24 Power,Moto G30,Moto G31,Moto G32,Moto G34 5G,Moto G35 5G,Moto G41,Moto G42,Moto G47 5G,Moto G50 5G,Moto G51 5G,Moto G52,Moto G53 5G,Moto G54 5G,Moto G55 5G,Moto G56 5G,Moto G60,Moto G60s,Moto G62 5G,Moto G67 5G,Moto G71 5G,Moto G73 5G,Moto G75 5G,Moto G77 5G,Moto G82 5G,Moto G84 5G,Moto G85 5G,Moto G86 5G,Moto G100,Moto G200 5G,Moto G Max 5G',
+ 'Moto E':'Moto E5,Moto E5 Play,Moto E5 Plus,Moto E6 Play,Moto E6 Plus,Moto E6s,Moto E7,Moto E7 Plus,Moto E7 Power,Moto E13,Moto E14,Moto E15,Moto E20,Moto E22,Moto E32,Moto E40',
+ 'Moto One':'One,One Action,One Fusion,One Fusion+,One Hyper,One Macro,One Vision,One Zoom',
+ 'Edge':'Edge,Edge+,Edge 20,Edge 20 Lite,Edge 20 Pro,Edge 30,Edge 30 Fusion,Edge 30 Neo,Edge 30 Pro,Edge 30 Ultra,Edge 40,Edge 40 Neo,Edge 50,Edge 50 Fusion,Edge 50 Neo,Edge 50 Pro,Edge 50 Ultra,Edge 60,Edge 60 Fusion,Edge 60 Neo,Edge 60 Pro,Edge 70,Edge 70 Fusion,Edge 70 Pro',
+ 'Razr e Signature':'Razr 40,Razr 40 Ultra,Razr 50,Razr 50 Ultra,Razr 60,Razr 60 Ultra,Razr 70,Razr 70 Ultra,Razr Fold,Signature'},
+Xiaomi:{
+ 'Redmi':'Redmi 9,Redmi 9A,Redmi 9C,Redmi 10,Redmi 10A,Redmi 10C,Redmi 12,Redmi 12C,Redmi 13,Redmi 13C,Redmi 14C,Redmi 15,Redmi 15C,Redmi A1,Redmi A2,Redmi A3,Redmi A5',
+ 'Redmi Note':'Redmi Note 8,Redmi Note 8 Pro,Redmi Note 9,Redmi Note 9S,Redmi Note 9 Pro,Redmi Note 10,Redmi Note 10S,Redmi Note 10 Pro,Redmi Note 11,Redmi Note 11S,Redmi Note 11 Pro,Redmi Note 12,Redmi Note 12S,Redmi Note 12 Pro,Redmi Note 13,Redmi Note 13 Pro,Redmi Note 13 Pro+,Redmi Note 14,Redmi Note 14 Pro,Redmi Note 14 Pro+,Redmi Note 15,Redmi Note 15 Pro,Redmi Note 15 Pro+',
+ 'Poco':'Poco X3 NFC,Poco X3 Pro,Poco X4 Pro,Poco X5,Poco X5 Pro,Poco X6,Poco X6 Pro,Poco X7,Poco X7 Pro,Poco X8 Pro,Poco F3,Poco F4,Poco F5,Poco F6,Poco F7,Poco F8 Pro,Poco M3,Poco M4 Pro,Poco M5,Poco M5s,Poco M6 Pro,Poco M8,Poco C65,Poco C75,Poco C85',
+ 'Xiaomi e Mi':'Mi 9,Mi 9T,Mi 10T,Mi 11 Lite,Mi 11,Xiaomi 11T,Xiaomi 11T Pro,Xiaomi 12,Xiaomi 12 Lite,Xiaomi 12T,Xiaomi 13,Xiaomi 13 Lite,Xiaomi 13T,Xiaomi 14,Xiaomi 14T,Xiaomi 14T Pro,Xiaomi 15,Xiaomi 15T,Xiaomi 15T Pro'}
+};
+// Troca de tela: valor final ao cliente, em reais. O robô atualiza o precos.json todo dia;
+// a cópia abaixo serve de reserva. Preço com mais de 5 dias vira "Consulte o valor".
+let PRECOS={"atualizado":"2026-12-28T08:20:21.696Z","precos":{"Samsung":{"Galaxy A01":{"top":304,"conector":120},"Galaxy A01 Core":{"top":264,"conector":120},"Galaxy A02":{"boa":242,"top":286,"conector":120},"Galaxy A02s":{"top":304,"conector":120},"Galaxy A03":{"top":315,"conector":120},"Galaxy A03s":{"boa":269,"top":308,"conector":120},"Galaxy A03 Core":{"top":316,"conector":120},"Galaxy A04":{"conector":120},"Galaxy A04e":{"boa":291,"top":306,"conector":120},"Galaxy A04s":{"boa":269,"top":299,"conector":120},"Galaxy A05":{"top":318,"conector":120},"Galaxy A05s":{"top":335,"conector":120},"Galaxy A06":{"top":321,"conector":120},"Galaxy A06 5G":{"conector":120},"Galaxy A07":{"top":279,"conector":120},"Galaxy A10":{"top":264,"conector":120},"Galaxy A10s":{"top":307,"conector":120},"Galaxy A11":{"top":312,"conector":120},"Galaxy A12":{"top":300,"conector":120},"Galaxy A13":{"top":308,"conector":120},"Galaxy A13 5G":{"boa":269,"top":299,"conector":120},"Galaxy A14":{"top":312,"conector":120},"Galaxy A14 5G":{"top":319,"conector":120},"Galaxy A15":{"boa":333,"conector":120},"Galaxy A15 5G":{"boa":333,"conector":120},"Galaxy A16":{"boa":345,"top":569,"conector":120},"Galaxy A16 5G":{"boa":347,"top":584,"conector":120},"Galaxy A17":{"boa":362,"conector":120},"Galaxy A17 5G":{"conector":120},"Galaxy A20":{"boa":314,"top":409,"conector":120},"Galaxy A20s":{"top":315,"conector":120},"Galaxy A21s":{"top":264,"conector":120},"Galaxy A22":{"boa":308,"top":502,"conector":120},"Galaxy A22 5G":{"conector":120},"Galaxy A23":{"top":310,"conector":120},"Galaxy A23 5G":{"top":316,"conector":120},"Galaxy A24":{"boa":339,"conector":120},"Galaxy A25 5G":{"boa":329,"top":606,"conector":120},"Galaxy A26 5G":{"boa":392,"conector":120},"Galaxy A30":{"boa":311,"conector":120},"Galaxy A30s":{"boa":304,"top":454,"conector":120},"Galaxy A31":{"boa":331,"top":522,"conector":120},"Galaxy A32":{"boa":320,"top":522,"conector":120},"Galaxy A32 5G":{"boa":268,"top":316,"conector":120},"Galaxy A33 5G":{"boa":349,"conector":120},"Galaxy A34 5G":{"boa":365,"top":640,"conector":120},"Galaxy A35 5G":{"boa":389,"conector":120},"Galaxy A36 5G":{"boa":395,"conector":120},"Galaxy A37 5G":{"conector":120},"Galaxy A50":{"boa":311,"conector":120},"Galaxy A51":{"boa":291,"top":522,"conector":120},"Galaxy A52":{"boa":352,"top":575,"conector":120},"Galaxy A52 5G":{"boa":352,"top":575,"conector":120},"Galaxy A52s 5G":{"boa":352,"top":575,"conector":120},"Galaxy A53 5G":{"boa":403,"conector":132},"Galaxy A54 5G":{"boa":398,"top":584,"conector":122},"Galaxy A55 5G":{"boa":417,"top":594,"conector":120},"Galaxy A56 5G":{"boa":416,"conector":120},"Galaxy A57 5G":{"conector":120},"Galaxy A70":{"boa":312,"conector":120},"Galaxy A71":{"boa":352,"top":529,"conector":132},"Galaxy A72":{"boa":349,"top":559,"conector":120},"Galaxy A73 5G":{"boa":387,"conector":120},"Galaxy A80":{"conector":120},"Galaxy S8":{"boa":432,"conector":120},"Galaxy S8+":{"conector":120},"Galaxy S9":{"conector":120},"Galaxy S9+":{"conector":120},"Galaxy S10e":{"conector":120},"Galaxy S10":{"boa":579,"conector":120},"Galaxy S10+":{"boa":509,"conector":120},"Galaxy S10 Lite":{"conector":120},"Galaxy S20":{"boa":497,"top":977,"conector":120},"Galaxy S20+":{"boa":593,"top":906,"conector":120},"Galaxy S20 Ultra":{"boa":602,"conector":120},"Galaxy S20 FE":{"boa":372,"top":566,"conector":149},"Galaxy S20 FE 5G":{"boa":372,"top":566,"conector":120},"Galaxy S21":{"boa":511,"top":992,"conector":120},"Galaxy S21+":{"boa":609,"conector":120},"Galaxy S21 Ultra":{"boa":602,"top":828,"conector":120},"Galaxy S21 FE":{"boa":411,"top":626,"conector":190},"Galaxy S22":{"boa":660,"conector":120},"Galaxy S22+":{"boa":525,"conector":120},"Galaxy S22 Ultra":{"boa":696,"top":1703,"conector":120},"Galaxy S23":{"boa":660,"top":1463,"conector":120},"Galaxy S23+":{"boa":590,"conector":120},"Galaxy S23 Ultra":{"boa":590,"top":1557,"conector":120},"Galaxy S23 FE":{"boa":458,"top":623,"conector":120},"Galaxy S24":{"boa":758,"conector":120},"Galaxy S24+":{"top":1160,"conector":120},"Galaxy S24 Ultra":{"conector":120},"Galaxy S24 FE":{"conector":182},"Galaxy S25":{"boa":769,"conector":120},"Galaxy S25+":{"conector":120},"Galaxy S25 Ultra":{"conector":120},"Galaxy S25 Edge":{"conector":120},"Galaxy S25 FE":{"boa":506,"conector":120},"Galaxy S26":{"conector":120},"Galaxy S26+":{"conector":120},"Galaxy S26 Ultra":{"conector":120},"Galaxy M10":{"top":264,"conector":120},"Galaxy M12":{"top":300,"conector":120},"Galaxy M13":{"top":308,"conector":120},"Galaxy M14 5G":{"conector":120},"Galaxy M15 5G":{"boa":333,"conector":120},"Galaxy M20":{"conector":120},"Galaxy M21s":{"boa":284,"top":454,"conector":120},"Galaxy M22":{"boa":330,"conector":120},"Galaxy M23 5G":{"top":272,"conector":120},"Galaxy M30":{"boa":284,"top":469,"conector":120},"Galaxy M31":{"boa":284,"top":469,"conector":120},"Galaxy M32":{"boa":347,"conector":120},"Galaxy M33 5G":{"top":272,"conector":120},"Galaxy M34 5G":{"boa":329,"conector":120},"Galaxy M35 5G":{"boa":339,"top":553,"conector":120},"Galaxy M51":{"boa":354,"top":527,"conector":120},"Galaxy M52 5G":{"boa":342,"top":521,"conector":149},"Galaxy M53 5G":{"boa":365,"top":561,"conector":120},"Galaxy M54 5G":{"conector":120},"Galaxy M55 5G":{"boa":350,"conector":120},"Galaxy M62":{"boa":310,"top":538,"conector":120},"Galaxy Note 8":{"conector":120},"Galaxy Note 9":{"conector":120},"Galaxy Note 10":{"boa":497,"conector":120},"Galaxy Note 10+":{"boa":728,"conector":120},"Galaxy Note 10 Lite":{"conector":120},"Galaxy Note 20":{"boa":660,"conector":120},"Galaxy Note 20 Ultra":{"boa":696,"conector":120},"Galaxy J2 Core":{"top":258,"conector":120},"Galaxy J4":{"boa":247,"conector":120},"Galaxy J4+":{"top":272,"conector":120},"Galaxy J4 Core":{"top":272,"conector":120},"Galaxy J5":{"boa":230,"top":349,"conector":120},"Galaxy J5 Prime":{"top":253,"conector":120},"Galaxy J5 Pro":{"conector":120},"Galaxy J6":{"boa":267,"conector":120},"Galaxy J6+":{"top":272,"conector":120},"Galaxy J7":{"boa":253,"top":319,"conector":120},"Galaxy J7 Prime":{"top":258,"conector":120},"Galaxy J7 Pro":{"conector":120},"Galaxy J8":{"boa":267,"top":456,"conector":120},"Galaxy Z Flip":{"conector":120},"Galaxy Z Flip3":{"conector":120},"Galaxy Z Flip4":{"conector":120},"Galaxy Z Flip5":{"top":2134,"conector":120},"Galaxy Z Flip6":{"conector":120},"Galaxy Z Flip7":{"conector":120},"Galaxy Z Fold2":{"conector":120},"Galaxy Z Fold3":{"conector":120},"Galaxy Z Fold4":{"conector":120},"Galaxy Z Fold5":{"conector":120},"Galaxy Z Fold6":{"conector":120},"Galaxy Z Fold7":{"conector":120}},"Apple":{"iPhone 6":{"boa":217},"iPhone 6s":{"boa":242,"conector":120},"iPhone 7":{"conector":120},"iPhone 7 Plus":{"conector":120},"iPhone 8 Plus":{"conector":120},"iPhone SE (2ª geração)":{"conector":124},"iPhone X":{"boa":327,"top":408},"iPhone XR":{"boa":288,"conector":120},"iPhone XS":{"boa":287},"iPhone XS Max":{"boa":320},"iPhone 11":{"boa":291,"top":350,"conector":131},"iPhone 11 Pro":{"boa":342,"top":511},"iPhone 11 Pro Max":{"boa":356,"top":607},"iPhone 12 mini":{"boa":396},"iPhone 12":{"boa":358,"top":649,"conector":135},"iPhone 12 Pro":{"boa":358,"top":649},"iPhone 12 Pro Max":{"boa":396,"top":743,"conector":135},"iPhone 13 mini":{"boa":397},"iPhone 13":{"boa":367,"top":681,"conector":186},"iPhone 13 Pro":{"boa":382,"top":696,"conector":192},"iPhone 13 Pro Max":{"boa":390,"top":715,"conector":188},"iPhone 14":{"boa":372,"top":664},"iPhone 14 Plus":{"boa":354},"iPhone 14 Pro":{"boa":412,"top":608},"iPhone 14 Pro Max":{"boa":416,"top":651},"iPhone 15":{"boa":382,"top":690},"iPhone 15 Plus":{"boa":604},"iPhone 15 Pro":{"boa":403,"top":698},"iPhone 15 Pro Max":{"boa":452,"top":681},"iPhone 16":{"boa":469},"iPhone 16 Pro":{"boa":486},"iPhone 16 Pro Max":{"boa":454,"top":1441,"conector":234},"iPhone 17":{"conector":308},"iPhone 17 Pro Max":{"boa":537}},"Motorola":{"Moto G6":{"conector":120},"Moto G6 Play":{"top":257,"conector":120},"Moto G6 Plus":{"conector":120},"Moto G7":{"top":294,"conector":120},"Moto G7 Play":{"top":321,"conector":120},"Moto G7 Power":{"top":334,"conector":120},"Moto G7 Plus":{"top":294,"conector":120},"Moto G8":{"top":310,"conector":122},"Moto G8 Play":{"top":370,"conector":120},"Moto G8 Plus":{"top":374,"conector":120},"Moto G8 Power":{"top":302,"conector":120},"Moto G8 Power Lite":{"top":316,"conector":120},"Moto G9 Play":{"top":268,"conector":120},"Moto G9 Power":{"conector":120},"Moto G9 Plus":{"boa":290,"top":346,"conector":120},"Moto G04":{"top":315,"conector":120},"Moto G04s":{"top":315,"conector":120},"Moto G05":{"top":319,"conector":120},"Moto G06":{"boa":271,"top":330,"conector":120},"Moto G10":{"top":316,"conector":120},"Moto G13":{"top":311,"conector":120},"Moto G14":{"boa":261,"top":311,"conector":120},"Moto G15":{"top":319,"conector":120},"Moto G17":{"conector":120},"Moto G20":{"top":316,"conector":120},"Moto G22":{"top":318,"conector":120},"Moto G23":{"top":311,"conector":120},"Moto G24":{"top":337,"conector":120},"Moto G24 Power":{"top":274,"conector":120},"Moto G30":{"top":316,"conector":120},"Moto G31":{"boa":339,"top":497,"conector":120},"Moto G32":{"top":290,"conector":120},"Moto G34 5G":{"top":312,"conector":120},"Moto G35 5G":{"top":330,"conector":120},"Moto G41":{"boa":314,"top":448,"conector":120},"Moto G42":{"boa":286,"top":481,"conector":120},"Moto G47 5G":{"conector":120},"Moto G50 5G":{"conector":120},"Moto G51 5G":{"conector":120},"Moto G52":{"boa":359,"top":608,"conector":120},"Moto G53 5G":{"top":315,"conector":120},"Moto G54 5G":{"top":315,"conector":120},"Moto G55 5G":{"top":315,"conector":120},"Moto G56 5G":{"top":294,"conector":127},"Moto G60":{"top":321,"conector":120},"Moto G60s":{"top":316,"conector":120},"Moto G62 5G":{"top":290,"conector":120},"Moto G67 5G":{"conector":120},"Moto G71 5G":{"boa":304,"top":522,"conector":120},"Moto G73 5G":{"top":321,"conector":120},"Moto G75 5G":{"conector":120},"Moto G77 5G":{"conector":120},"Moto G82 5G":{"boa":359,"top":608,"conector":120},"Moto G84 5G":{"boa":345,"top":611,"conector":120},"Moto G85 5G":{"conector":120},"Moto G86 5G":{"conector":120},"Moto G100":{"conector":120},"Moto G200 5G":{"conector":120},"Moto G Max 5G":{"conector":120},"Moto E5":{"top":286,"conector":120},"Moto E5 Play":{"conector":120},"Moto E5 Plus":{"conector":120},"Moto E6 Play":{"conector":120},"Moto E6 Plus":{"top":275,"conector":120},"Moto E6s":{"top":280,"conector":120},"Moto E7":{"boa":269,"top":304,"conector":120},"Moto E7 Plus":{"top":268,"conector":120},"Moto E7 Power":{"top":271,"conector":120},"Moto E13":{"top":316,"conector":120},"Moto E14":{"top":315,"conector":120},"Moto E15":{"top":290,"conector":120},"Moto E20":{"top":300,"conector":120},"Moto E22":{"top":316,"conector":120},"Moto E32":{"top":279,"conector":120},"Moto E40":{"conector":120},"One":{"top":310,"conector":120},"One Action":{"conector":120},"One Fusion":{"top":319,"conector":120},"One Fusion+":{"conector":120},"One Hyper":{"conector":120},"One Macro":{"top":272,"conector":120},"One Vision":{"conector":120},"One Zoom":{"conector":120},"Edge":{"conector":120},"Edge+":{"conector":120},"Edge 20":{"conector":120},"Edge 20 Lite":{"boa":312,"top":553,"conector":120},"Edge 20 Pro":{"conector":120},"Edge 30":{"boa":290,"top":565,"conector":120},"Edge 30 Fusion":{"conector":120},"Edge 30 Neo":{"boa":421,"top":723,"conector":120},"Edge 30 Pro":{"conector":120},"Edge 30 Ultra":{"conector":120},"Edge 40":{"top":599,"conector":120},"Edge 40 Neo":{"top":599,"conector":120},"Edge 50":{"boa":417,"conector":120},"Edge 50 Fusion":{"conector":120},"Edge 50 Neo":{"conector":120},"Edge 50 Pro":{"boa":417,"conector":120},"Edge 50 Ultra":{"conector":120},"Edge 60":{"conector":120},"Edge 60 Fusion":{"conector":120},"Edge 60 Neo":{"conector":120},"Edge 60 Pro":{"conector":120},"Edge 70":{"conector":120},"Edge 70 Fusion":{"conector":120},"Edge 70 Pro":{"conector":120},"Razr 40":{"conector":120},"Razr 40 Ultra":{"conector":120},"Razr 50":{"conector":120},"Razr 50 Ultra":{"conector":120},"Razr 60":{"conector":120},"Razr 60 Ultra":{"conector":120},"Razr 70":{"conector":120},"Razr 70 Ultra":{"conector":120},"Razr Fold":{"conector":120},"Signature":{"conector":120}},"Xiaomi":{"Redmi 9":{"top":308,"conector":120},"Redmi 9A":{"top":312,"conector":120},"Redmi 9C":{"top":312,"conector":120},"Redmi 10":{"top":288,"conector":120},"Redmi 10A":{"top":312,"conector":120},"Redmi 10C":{"boa":275,"top":308,"conector":120},"Redmi 12":{"top":330,"conector":120},"Redmi 12C":{"top":318,"conector":120},"Redmi 13":{"top":298,"conector":120},"Redmi 13C":{"top":326,"conector":120},"Redmi 14C":{"top":333,"conector":120},"Redmi 15":{"conector":120},"Redmi 15C":{"top":329,"conector":120},"Redmi A1":{"conector":120},"Redmi A2":{"conector":120},"Redmi A3":{"top":283,"conector":120},"Redmi A5":{"top":314,"conector":120},"Redmi Note 8":{"top":327,"conector":120},"Redmi Note 8 Pro":{"top":280,"conector":120},"Redmi Note 9":{"top":281,"conector":120},"Redmi Note 9S":{"top":377,"conector":120},"Redmi Note 9 Pro":{"top":275,"conector":120},"Redmi Note 10":{"boa":319,"top":529,"conector":120},"Redmi Note 10S":{"boa":319,"top":529,"conector":120},"Redmi Note 10 Pro":{"boa":280,"top":497,"conector":120},"Redmi Note 11":{"boa":349,"top":548,"conector":120},"Redmi Note 11S":{"boa":279,"top":548,"conector":120},"Redmi Note 11 Pro":{"boa":346,"conector":120},"Redmi Note 12":{"boa":320,"top":529,"conector":120},"Redmi Note 12S":{"boa":279,"top":548,"conector":120},"Redmi Note 12 Pro":{"boa":346,"top":607,"conector":120},"Redmi Note 13":{"boa":343,"top":555,"conector":120},"Redmi Note 13 Pro":{"boa":350,"conector":120},"Redmi Note 13 Pro+":{"boa":473,"conector":120},"Redmi Note 14":{"boa":352,"top":536,"conector":120},"Redmi Note 14 Pro":{"conector":120},"Redmi Note 14 Pro+":{"conector":134},"Redmi Note 15":{"conector":120},"Redmi Note 15 Pro":{"conector":120},"Redmi Note 15 Pro+":{"conector":120},"Poco X3 NFC":{"top":300,"conector":120},"Poco X3 Pro":{"top":300,"conector":120},"Poco X4 Pro":{"boa":346,"conector":120},"Poco X5":{"boa":320,"top":529,"conector":120},"Poco X5 Pro":{"boa":343,"top":607,"conector":120},"Poco X6":{"boa":428,"conector":120},"Poco X6 Pro":{"boa":424,"top":657,"conector":120},"Poco X7":{"conector":120},"Poco X7 Pro":{"conector":120},"Poco X8 Pro":{"conector":120},"Poco F3":{"boa":426,"conector":120},"Poco F4":{"boa":314,"conector":120},"Poco F5":{"boa":299,"top":470,"conector":120},"Poco F6":{"conector":120},"Poco F7":{"conector":120},"Poco F8 Pro":{"conector":120},"Poco M3":{"top":316,"conector":120},"Poco M4 Pro":{"boa":349,"top":548,"conector":120},"Poco M5":{"top":316,"conector":120},"Poco M5s":{"boa":286,"top":457,"conector":120},"Poco M6 Pro":{"top":298,"conector":126},"Poco M8":{"conector":120},"Poco C65":{"top":326,"conector":120},"Poco C75":{"top":333,"conector":120},"Poco C85":{"top":329,"conector":120},"Mi 9":{"boa":225,"conector":120},"Mi 9T":{"conector":120},"Mi 10T":{"conector":120},"Mi 11 Lite":{"conector":120},"Mi 11":{"conector":120},"Xiaomi 11T":{"conector":120},"Xiaomi 11T Pro":{"conector":120},"Xiaomi 12":{"conector":120},"Xiaomi 12 Lite":{"conector":120},"Xiaomi 12T":{"boa":300,"top":684,"conector":120},"Xiaomi 13":{"conector":120},"Xiaomi 13 Lite":{"top":725,"conector":120},"Xiaomi 13T":{"conector":120},"Xiaomi 14":{"conector":120},"Xiaomi 14T":{"conector":120},"Xiaomi 14T Pro":{"conector":120},"Xiaomi 15":{"conector":120},"Xiaomi 15T":{"conector":120},"Xiaomi 15T Pro":{"conector":120}}}};
+const PRECO_VALE_DIAS=5;
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g,'');
+let modo='orc';
+const agora=()=>new Date(Date.now()-3*36e5); // São Paulo (UTC-3), lido com getUTC*
+const util=d=>d.getUTCDay()%6!==0&&!LOJA.fechado.includes(d.toISOString().slice(5,10));
+const val=n=>$(`input[name=${n}]:checked`)?.value||'';
+const pecas=()=>$$('input[name=peca]:checked').map(i=>i.value);
+const fmt=iso=>new Date(iso+'T12:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).replace('.','');
+
+function montaDias(){
+ const n=agora(),out=[];
+ for(let i=0;out.length<LOJA.diasNaAgenda&&i<60;i++){
+  const d=new Date(n.getTime()+i*864e5);
+  if(util(d)&&!(i===0&&n.getUTCHours()>=LOJA.fecha-1))out.push(d.toISOString().slice(0,10));
+ }
+ $('#dias').innerHTML=out.map((d,i)=>`<label><input type="radio" name="dia" value="${d}" ${i?'':'checked'}><span>${fmt(d)}</span></label>`).join('');
+ montaHoras();
+}
+function montaHoras(){
+ const n=agora(),hoje=val('dia')===n.toISOString().slice(0,10),ant=val('hora');let h='';
+ for(let i=LOJA.abre;i<LOJA.fecha;i++)if(!hoje||i>n.getUTCHours()){const v=i+'h';h+=`<label><input type="radio" name="hora" value="${v}" ${v===ant?'checked':''}><span>${v}</span></label>`}
+ $('#horas').innerHTML=h;
+}
+// null: sem modelo digitado; {}: modelo sem preço
+function registro(){
+ const mm=$('#marca').value.startsWith('Apple')?'Apple':$('#marca').value,q=norm($('#modelo').value);
+ if(!q)return null;
+ if(Date.now()-Date.parse(PRECOS.atualizado)>PRECO_VALE_DIAS*864e5)return {};
+ const t=PRECOS.precos[mm]||{},todos=Object.values(APARELHOS[mm]||{}).join(',').split(',');
+ const igual=(x,y)=>norm(x)===y||norm(x.replace(/^(Galaxy|iPhone|Moto) /,''))===y;
+ // "G54" vale como "G54 5G" só quando não existe outra versão do mesmo modelo
+ const k=Object.keys(t).find(x=>igual(x,q))||(todos.some(x=>igual(x,q)||igual('Galaxy '+x,q))?null:Object.keys(t).find(x=>igual(x,q+'5g')));
+ return k?t[k]:{};
+}
+function precoTela(){const r=registro(),p=pecas();if(!r||(p.length&&!p.includes('Tela')))return null;const o={};for(const k of ['boa','top'])if(r[k])o[k]=r[k];return r.boa||r.top?o:0}
+function precoConector(){const r=registro();return !r||!pecas().includes('Conector de carga')?null:r.conector||0}
+const reais=v=>'R$\u00a0'+v.toLocaleString('pt-BR');
+const OPCAO={boa:['Tela boa','Resolve o problema e cabe no bolso.'],top:['Tela top','A nossa melhor em imagem, brilho e toque.']};
+let precoVisto='';
+function precoFinal(){const v=precoTela();if(!v||!comPrioridade())return v;const o={};for(const k in v)o[k]=v[k]+TAXA_PRIORIDADE;return o}
+function escolhida(){const v=precoTela();return v?val('opcao')||(v.boa&&v.top?'':v.top?'top':'boa'):''}
+function mostraPreco(){
+ const v=precoFinal(),c=precoConector(),bat=pecas().includes('Bateria')&&!!$('#modelo').value.trim(),pr=comPrioridade(),ver=JSON.stringify(v)+$('#modelo').value,obs=[];
+ $('#preco').hidden=v===null&&c===null&&!bat;if($('#preco').hidden)return;
+ $('#p-val').textContent=v?'Sua tela nova a partir de '+reais(v.boa||v.top):c?'Conector novo a partir de '+reais(c+(pr?TAXA_PRIORIDADE:0)):'Peça o valor '+(v===0?'da sua tela':c===0?'do conector':'da sua bateria');
+ if(ver!==precoVisto){
+  precoVisto=ver;const antes=val('opcao');
+  $('#p-op').innerHTML=v&&v.boa&&v.top?['boa','top'].map(o=>`<label><input type="radio" name="opcao" value="${o}" ${o===antes?'checked':''}><span><b>${OPCAO[o][0]}</b><strong>${reais(v[o])}</strong><small>${OPCAO[o][1]}</small></span></label>`).join(''):'';
+ }
+ if(v&&c)obs.push('Conector de carga: mais '+reais(c)+'. Os dois juntos a partir de '+reais(total())+'.');
+ if(v===0&&c)obs.push('Tela: a gente passa o valor no WhatsApp.');
+ if(v&&c===0)obs.push('Conector: a gente passa o valor no WhatsApp.');
+ if(bat)obs.push('Bateria: o preço muda bastante de um modelo para outro. A gente passa o valor no WhatsApp.');
+ if(!v&&!c&&!bat)obs.push('A gente responde com o preço desse modelo no WhatsApp.');
+ if(pr)obs.push(v||c?'Já com '+reais(TAXA_PRIORIDADE)+' de prioridade.':'Some '+reais(TAXA_PRIORIDADE)+' de prioridade.');
+ $('#p-obs').replaceChildren(...obs.map(t=>{const e=document.createElement('span');e.textContent=t;return e}));
+}
+function total(){const v=precoFinal(),e=escolhida();return v[e]||v.boa||v.top?(v[e]||v.boa||v.top)+(precoConector()||0):0}
+function textoPreco(){
+ const v=precoFinal(),c=precoConector(),pr=comPrioridade(),f=pr?' (já com a prioridade)':'';let t='';
+ if(v){const e=escolhida();t+=!(v.boa&&v.top)?'\nTela: a partir de '+reais(v[e])+f:e?'\nOpção: '+OPCAO[e][0]+', a partir de '+reais(v[e])+f:'\nOpções: Tela boa a partir de '+reais(v.boa)+' ou Tela top a partir de '+reais(v.top)+f}
+ if(c)t+='\nConector de carga: a partir de '+reais(c+(pr&&!v?TAXA_PRIORIDADE:0))+(v?'':f);
+ if(v&&c)t+='\nTudo junto: a partir de '+reais(total())+f;
+ if(pecas().includes('Bateria'))t+='\nBateria: quero saber o valor';
+ return t;
+}
+const comPrioridade=()=>$('#prio').checked&&!$('#cx-prio').hidden;
+function linhas(){
+ const l=[['Conserto',pecas().join(', ')],['Aparelho',[$('#marca').value,$('#modelo').value.trim()].filter(Boolean).join(' ')]];
+ if(modo==='age')l.push(['Dia',val('dia')&&fmt(val('dia'))],['Horário',val('hora')]);
+ else l.push(['Para quando',val('quando')]);
+ if(comPrioridade())l.push(['Prioridade','Sim, + '+reais(TAXA_PRIORIDADE)]);
+ l.push(['Nome',$('#nome').value.trim()]);return l;
+}
+const DIAG={'Tela':'Vidro trincado, manchas, listras ou toque falhando.','Bateria':'Carga que acaba rápido ou celular que desliga sozinho.','Conector de carga':'Cabo frouxo ou celular que não carrega.'};
+function pinta(){
+ $('#cx-prio').hidden=modo==='orc'&&val('quando')==='Só pesquisando';
+ const p=pecas(),dg=p.filter(x=>DIAG[x]);
+ const td=dg.length>1?dg.join(', ').replace(/, ([^,]*)$/,' e $1')+' no mesmo pedido.':dg.length?DIAG[dg[0]]:'Pode marcar mais de um.';
+ if($('#diag').textContent!==td)$('#diag').textContent=td;
+ $$('.pecas button').forEach(b=>b.setAttribute('aria-pressed',p.includes(b.dataset.p)));
+ $$('.peca').forEach(g=>g.classList.toggle('on',p.includes(g.dataset.p)));
+ const dl=$('#r');dl.textContent='';
+ linhas().forEach(([k,v])=>{const d=document.createElement('div'),t=document.createElement('dt'),x=document.createElement('dd');t.textContent=k;x.textContent=v||'A preencher';d.append(t,x);dl.append(d)});
+ mostraPreco();$('#pronto').hidden=true;$('#env').hidden=false;
+}
+function trocaModo(m){
+ modo=m;const a=m==='age';
+ $('#t-orc').setAttribute('aria-selected',!a);$('#t-age').setAttribute('aria-selected',a);
+ $('#form').setAttribute('aria-labelledby',a?'t-age':'t-orc');
+ $('#agenda').hidden=!a;$('#prazo').hidden=a;$('#r-tit').textContent=a?'Seu horário':'Seu orçamento';
+ $('#r-nota').textContent=a?'O horário fica reservado quando a loja confirmar pelo WhatsApp.':'A loja confirma o valor pelo WhatsApp.';
+ pinta();
+}
+function marca(p,liga){const i=$(`input[name=peca][value="${p}"]`);i.checked=liga??!i.checked;pinta()}
+$$('.pecas button,.peca').forEach(b=>b.addEventListener('click',()=>marca(b.dataset.p)));
+$$('[data-ir]').forEach(b=>b.addEventListener('click',()=>{marca(b.dataset.ir,true);trocaModo('orc');$('#pedido').scrollIntoView()}));
+$$('[data-modo]').forEach(b=>b.addEventListener('click',()=>trocaModo(b.dataset.modo)));
+$('#t-orc').onclick=()=>trocaModo('orc');$('#t-age').onclick=()=>trocaModo('age');
+$('#form').addEventListener('input',e=>{if(e.target.name==='dia')montaHoras();const k=e.target.name||e.target.id;const er=$('#e-'+k);if(er)er.textContent='';pinta()});
+$('#form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f={peca:!pecas().length&&'Escolha pelo menos uma opção.',marca:!$('#marca').value&&'Escolha a marca.',modelo:!$('#modelo').value.trim()&&'Escreva o modelo. Se não souber, escreva "não sei".',quando:modo==='orc'&&!val('quando')&&'Escolha uma opção.',dia:modo==='age'&&!val('dia')&&'Escolha o dia.',hora:modo==='age'&&!val('hora')&&'Escolha o horário.',nome:!$('#nome').value.trim()&&'Escreva seu nome.'};
+ let ruim='';for(const k in f){$('#e-'+k).textContent=f[k]||'';if(f[k]&&!ruim)ruim=k}
+ if(ruim){($('#'+ruim)||$(`input[name=${ruim}]`))?.focus();return}
+ const o=$('#obs').value.trim();
+ const msg=(modo==='age'?'Olá! Quero agendar um horário na Polibit Cell.':'Olá! Quero um orçamento da Polibit Cell.')+'\n\n'+linhas().map(([k,v])=>k+': '+v).join('\n')+textoPreco()+(o?'\nO que aconteceu: '+o:'');
+ const u='https://wa.me/'+LOJA.whatsapp+'?text='+encodeURIComponent(msg);
+ $('#zap').href=u;$('#env').hidden=true;$('#pronto').hidden=false;window.open(u,'_blank','noopener');
+});
+(()=>{const n=agora(),h=n.getUTCHours();const ab=util(n)&&h>=LOJA.abre&&h<LOJA.fecha;$('#estado').classList.toggle('aberto',ab);$('#estado').textContent=ab?'Aberto agora, até as '+LOJA.fecha+'h':'Fechado agora'})();
+let mk='Samsung';
+function catalogo(){
+ const q=norm($('#busca').value),L=$('#lista');let n=0;L.textContent='';
+ $$('#marcas button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===mk));
+ for(const m in APARELHOS){if(!q&&m!==mk)continue;
+  for(const l in APARELHOS[m]){
+   const ms=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>!q||norm(m+x).includes(q));
+   if(!ms.length)continue;n+=ms.length;
+   const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;o.className='op';t.textContent=l;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
+   ms.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.replace(/^Galaxy /,'');b.setAttribute('aria-label','Pedir orçamento: '+m+' '+x);
+    b.onclick=()=>{$('#marca').value=m==='Apple'?'Apple (iPhone)':m;$('#modelo').value=x;$('#e-marca').textContent=$('#e-modelo').textContent='';pinta();$('#pedido').scrollIntoView()};o.append(b)});
+   d.append(h,o);L.append(d)}}
+ $('#conta').textContent=n?n+(n===1?' modelo. ':' modelos. ')+(q?'Toque no seu para pedir orçamento.':'Toque na linha para ver os aparelhos.'):'Esse modelo não está na lista. Escreva o nome dele no pedido de orçamento, logo abaixo.';
+}
+$('#marcas').innerHTML=Object.keys(APARELHOS).map(m=>`<button type="button">${m}</button>`).join('');
+$$('#marcas button').forEach(b=>b.onclick=()=>{mk=b.textContent;$('#busca').value='';catalogo()});
+$('#busca').addEventListener('input',catalogo);
+$('#v-prio').textContent='+ '+reais(TAXA_PRIORIDADE);catalogo();montaDias();trocaModo('orc');
+if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;mostraPreco()}}).catch(()=>{});
+</script>
+</body>
+</html>
