@@ -4,6 +4,6 @@
 // NUNCA coloque aqui a chave secret ou service_role.
 // Com os dois campos vazios, o site funciona como antes e a área de acesso fica desligada.
 window.POLIBIT_BANCO = {
-  url: '',   // ex.: https://abcdefgh.supabase.co
-  chave: '', // ex.: sb_publishable_...
+  url: 'https://qdkulvceioaojqcxzmxs.supabase.co',   // ex.: https://abcdefgh.supabase.co
+  chave: 'sb_publishable_vehEk1oggH34js5HFMAiCg_4yByFzmt', // ex.: sb_publishable_...
 };
