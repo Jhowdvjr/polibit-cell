@@ -177,16 +177,38 @@ async function editaCliente(c) {
   mostra(voltar(listaClientes), h('h1', {}, c.id ? c.nome : 'Novo cliente'),
     form(async (d) => {
       const linha = { nome: d.nome.trim(), telefone: d.telefone.trim(), email: d.email.trim().toLowerCase() || null };
+      // cadastro único: se o e-mail já é de outro cadastro, usa o que existe
+      if (linha.email) {
+        const [outro] = await ok(sb.from('clientes').select('*').eq('email', linha.email));
+        if (outro && outro.id !== c.id) {
+          if (!c.id) { await editaCliente(outro); avisa('Esse e-mail já estava cadastrado. Este é o cadastro dele.'); return; }
+          if (c.usuario_id || !outro.usuario_id) throw new Error('Esse e-mail é de outro cliente: ' + outro.nome + '.');
+          if (!confirm(`Esse e-mail é da conta de "${outro.nome}". Unir com o cadastro "${c.nome}"? Não dá para desfazer.`)) return;
+          await ok(sb.from('clientes').update({ nome: linha.nome, telefone: linha.telefone }).eq('id', c.id));
+          await ok(sb.rpc('unir_clientes', { balcao: c.id, conta: outro.id }));
+          await editaCliente({ ...c, ...linha, usuario_id: outro.usuario_id });
+          avisa('Cadastros unidos.');
+          return;
+        }
+      }
       const [salvo] = await ok(c.id ? sb.from('clientes').update(linha).eq('id', c.id).select() : sb.from('clientes').insert(linha).select());
       await editaCliente(salvo);
-      avisa('Cliente salvo.');
+      // e-mail novo sem conta: manda o convite
+      if (salvo.email && !salvo.usuario_id && salvo.email !== c.email) {
+        await chama({ acao: 'convidar_cliente', id: salvo.id });
+        avisa('Cliente salvo. Convite enviado para ' + salvo.email + '.');
+      } else avisa('Cliente salvo.');
     },
     h('div', { class: 'grade' },
       campo('Nome', entrada('nome', { required: true, maxlength: 80, value: c.nome })),
       campo('Telefone', entrada('telefone', { type: 'tel', required: true, maxlength: 20, value: c.telefone })),
-      campo('E-mail (opcional)', entrada('email', { type: 'email', maxlength: 254, value: c.email }))),
-    h('p', { class: 'suave' }, c.usuario_id ? 'Este cliente tem conta no site.' : 'Se o cliente criar conta com este e-mail, verá as ordens dele. Confira a digitação.'),
+      campo('E-mail (para o cliente ter acesso)', entrada('email', { type: 'email', maxlength: 254, value: c.email }))),
+    h('p', { class: 'suave' }, c.usuario_id ? 'Este cliente tem conta no site.' : 'Com e-mail, o cliente recebe um convite para criar a senha e ver as ordens. Confira a digitação.'),
     h('p', {}, botao('Salvar cliente'))),
+    c.id && c.email && !c.usuario_id && h('p', {}, botao('Reenviar convite', {
+      type: 'button', class: 'bt bt2',
+      onclick: (ev) => tenta(ev.target, async () => { await chama({ acao: 'convidar_cliente', id: c.id }); avisa('Convite enviado.'); }),
+    })),
     c.id && h('h2', {}, 'Aparelhos'),
     c.id && h('ul', { class: 'lista' }, aparelhos.map((a) => h('li', {}, h('span', {}, `${a.marca} ${a.modelo}`)))),
     c.id && form(async (d) => {

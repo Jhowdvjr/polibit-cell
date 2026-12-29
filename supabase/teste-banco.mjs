@@ -102,6 +102,17 @@ confere('desativado não recebe contatos', (await como(tec1, 'select * from cont
 confere('histórico do desativado continua', (await dono('select * from ordem_historico where autor_id=$1', [tec1])).length > 0);
 await erro('não dá para escolher técnico desativado', () => como(atendente, 'update ordens set tecnico_id=$1 where id=$2', [tec1, os2.id]));
 
+// cadastro único
+const [sem] = await como(atendente, `insert into clientes(nome,telefone) values('Caio','1188') returning id`);
+const [apc] = await como(atendente, `insert into aparelhos(cliente_id,marca,modelo) values($1,'Motorola','G54') returning id`, [sem.id]);
+await como(atendente, `insert into ordens(cliente_id,aparelho_id,defeito) values($1,$2,'tela')`, [sem.id, apc.id]);
+const caio = await conta('caio@x.com');
+const [dele] = await dono('select id from clientes where usuario_id=$1', [caio]);
+await erro('cliente não une cadastros', () => como(caio, 'select unir_clientes($1,$2)', [sem.id, dele.id]));
+await como(atendente, 'select unir_clientes($1,$2)', [sem.id, dele.id]);
+confere('após unir, o cliente vê a ordem do balcão', (await como(caio, 'select * from ordens')).length === 1);
+confere('após unir, sobra um cadastro', (await dono(`select * from clientes where nome in ('Caio','caio')`)).length === 1);
+
 // a Edge Function usa o papel service_role
 await db.exec('set role service_role');
 confere('servidor troca o cargo', (await db.query(`update public.perfis set cargo='gerente' where id=$1 returning id`, [tec2])).rows.length === 1);

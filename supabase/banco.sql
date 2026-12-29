@@ -52,7 +52,7 @@ create table public.ordens (
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now(),
   -- o aparelho tem de ser do mesmo cliente da ordem
-  foreign key (aparelho_id, cliente_id) references public.aparelhos (id, cliente_id)
+  foreign key (aparelho_id, cliente_id) references public.aparelhos (id, cliente_id) on update cascade
 );
 create index ordens_cliente on public.ordens (cliente_id);
 create index ordens_aparelho on public.ordens (aparelho_id);
@@ -241,6 +241,7 @@ create policy ver on public.perfis for select to authenticated
   using (id = (select auth.uid()) or (select privado.meu_cargo()) = 'administrador');
 
 grant select, insert, update on public.clientes to authenticated;
+grant select on public.clientes to service_role;
 create policy ver on public.clientes for select to authenticated
   using ((select privado.equipe_balcao()) or id = (select privado.meu_cliente()));
 create policy criar on public.clientes for insert to authenticated
@@ -326,6 +327,24 @@ begin
   update public.perfis set nome = btrim(novo_nome), telefone = btrim(novo_telefone) where id = auth.uid();
   update public.clientes set nome = btrim(novo_nome), telefone = btrim(novo_telefone) where usuario_id = auth.uid();
 end $$;
+
+-- cadastro único: junta o cadastro do balcão com o da conta criada no site
+create function public.unir_clientes(balcao uuid, conta uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare b public.clientes; c public.clientes;
+begin
+  if not privado.equipe_balcao() then raise exception 'Sem permissão.'; end if;
+  select * into b from public.clientes where id = balcao for update;
+  select * into c from public.clientes where id = conta for update;
+  if b.id is null or c.id is null or b.id = c.id or b.usuario_id is not null or c.usuario_id is null then
+    raise exception 'Esses cadastros não podem ser unidos.';
+  end if;
+  update public.aparelhos set cliente_id = b.id where cliente_id = c.id; -- as ordens acompanham
+  delete from public.clientes where id = c.id;
+  update public.clientes set usuario_id = c.usuario_id, email = c.email where id = b.id;
+end $$;
+revoke execute on function public.unir_clientes(uuid, uuid) from public, anon;
+grant execute on function public.unir_clientes(uuid, uuid) to authenticated;
 
 -- faturamento e custo contam as ordens entregues no período (datas de São Paulo)
 create function public.relatorio(inicio date, fim date)

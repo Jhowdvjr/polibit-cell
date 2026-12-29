@@ -1,4 +1,4 @@
-// Convite, troca de cargo e desativação de funcionários. Só administrador ativo.
+// Convite, troca de cargo e desativação de funcionários (só administrador ativo) e convite de cliente (balcão).
 // A chave secreta existe apenas aqui: o Supabase a entrega à função, ela não vai para o site nem para o Git.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
@@ -16,6 +16,12 @@ function chaveSecreta() {
   return novas ? JSON.parse(novas).default : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 }
 
+// para onde o link do convite leva
+function entrada(req: Request) {
+  const site = (Deno.env.get('SITE_URL') || req.headers.get('Origin') || '').replace(/\/$/, '');
+  return site ? site + '/entrar.html' : undefined;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return resposta(405, { erro: 'Método não aceito.' });
@@ -27,10 +33,31 @@ Deno.serve(async (req) => {
   const { data: quem } = await admin.auth.getUser(token);
   if (!quem?.user) return resposta(401, { erro: 'Entre novamente.' });
   const { data: eu } = await admin.from('perfis').select('cargo, ativo').eq('id', quem.user.id).single();
-  if (!eu?.ativo || eu.cargo !== 'administrador') return resposta(403, { erro: 'Só o administrador pode fazer isso.' });
-
   const pedido = await req.json().catch(() => null);
   if (!pedido) return resposta(400, { erro: 'Pedido inválido.' });
+
+  // convite de cliente: o balcão pode; o e-mail vem do cadastro e a conta nasce como cliente
+  if (pedido.acao === 'convidar_cliente') {
+    if (!eu?.ativo || !['atendente', 'gerente', 'administrador'].includes(eu.cargo)) {
+      return resposta(403, { erro: 'Seu cargo não permite essa ação.' });
+    }
+    const { data: c, error: semCadastro } = await admin.from('clientes')
+      .select('nome, telefone, email, usuario_id').eq('id', String(pedido.id ?? '')).single();
+    if (semCadastro || !c.email) return resposta(400, { erro: 'Salve o cliente com um e-mail antes.' });
+    if (c.usuario_id) return resposta(400, { erro: 'Este cliente já tem conta.' });
+    const { error } = await admin.auth.admin.inviteUserByEmail(c.email, {
+      data: { nome: c.nome, telefone: c.telefone },
+      redirectTo: entrada(req),
+    });
+    if (error) {
+      return resposta(400, {
+        erro: error.code === 'email_exists' ? 'Esse e-mail já tem conta.' : 'Convite não enviado: ' + error.message,
+      });
+    }
+    return resposta(200, { ok: true });
+  }
+
+  if (!eu?.ativo || eu.cargo !== 'administrador') return resposta(403, { erro: 'Só o administrador pode fazer isso.' });
 
   if (pedido.acao === 'convidar') {
     const nome = String(pedido.nome ?? '').trim().slice(0, 80);
@@ -38,10 +65,9 @@ Deno.serve(async (req) => {
     if (!nome || !/^\S+@\S+\.\S+$/.test(email) || !CARGOS.includes(pedido.cargo)) {
       return resposta(400, { erro: 'Informe nome, e-mail e cargo.' });
     }
-    const site = (Deno.env.get('SITE_URL') || req.headers.get('Origin') || '').replace(/\/$/, '');
     const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
       data: { nome },
-      redirectTo: site ? site + '/entrar.html' : undefined,
+      redirectTo: entrada(req),
     });
     if (error) {
       const jaExiste = error.code === 'email_exists';
