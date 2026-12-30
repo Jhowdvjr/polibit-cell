@@ -3,14 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#081120">
+<meta name="theme-color" content="#050b16">
 <title>Polibit Cell: conserto de celular no Parque Santo Antônio</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="description" content="Troca de tela, bateria e conector de carga no Parque Santo Antônio, São Paulo. Peça orçamento ou agende seu horário.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo/wdth.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/sora/index.css">
 <style>
 /* Paleta: noite, painel, cobalto, luz de tela, névoa */
-:root{color-scheme:dark;--fundo:#081120;--campo:#13233d;--link:#93b4ff;--noite:#050c18;--painel:#0f2440;--painel2:#1a3558;--cobalto:#2456e6;--luz:#8be4ff;--nevoa:#0d1a2f;--tinta:#e8eef8;--suave:#a5b4cc;--borda:#61759a;--fio:#223653;--erro:#ff9aa2}
+:root{color-scheme:dark;--fundo:#050b16;--campo:#13233d;--link:#93b4ff;--noite:#050c18;--painel:#0f2440;--painel2:#1a3558;--cobalto:#2456e6;--luz:#8be4ff;--nevoa:#101f39;--tinta:#e8eef8;--suave:#a5b4cc;--borda:#61759a;--fio:#223653;--erro:#ff9aa2}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:84px}
 body{margin:0;font:400 1.0625rem/1.6 "Archivo Variable",Archivo,"Segoe UI",Roboto,sans-serif;color:var(--tinta);background:var(--fundo)}
@@ -27,7 +28,11 @@ footer :focus-visible{outline-color:var(--luz)}
 .w{max-width:1160px;margin:auto;padding-inline:22px}
 header{position:sticky;top:0;z-index:5;background:var(--fundo);border-bottom:1px solid var(--fio)}
 header .w{display:flex;align-items:center;gap:30px;min-height:68px}
-.marca{font-size:1.25rem;text-decoration:none;margin-right:auto}
+.marca{font-size:1.15rem;text-decoration:none;margin-right:auto}
+.marca{display:flex;align-items:center;gap:8px;white-space:nowrap;color:#fff;font-weight:700}
+.marca svg{width:40px;height:40px;flex:none;margin-inline:-6px}
+.marca span{display:grid;line-height:1.2}
+.marca small{font:500 .72em/1.25 "Archivo Variable",Archivo,"Segoe UI",sans-serif;letter-spacing:0;color:#aab8d8}
 header nav{display:flex;gap:28px}
 header nav a{text-decoration:none;padding:10px 0}
 header nav a:hover{text-decoration:underline;text-underline-offset:6px}
@@ -35,8 +40,12 @@ header nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .bt:hover{background:#1a45c4}
 .bt2{background:transparent;color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--tinta)}
 .bt2:hover{background:var(--campo)}
+.bt[data-zap]{background:#25d366;color:#04210f;box-shadow:none}
+.bt[data-zap]:hover{background:#3fe07a}
 
-.hero{background:#0d1a2f}
+.hero{background:var(--nevoa)}
+.hero,#aparelhos,#loja{--campo:#1a2d4f}
+#aparelhos{--painel2:#27457a}
 .hero .w{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:28px 36px;padding-block:44px}
 .conserto{grid-column:1/-1;max-width:720px;min-width:0}
 .hero .txt>p{margin-top:18px;font-size:1.125rem}
@@ -80,6 +89,7 @@ section{padding-block:80px}
 .marcas button:focus-visible{outline-offset:-4px}
 .marcas button[aria-pressed=true]{background:var(--cobalto);color:#fff}
 #conta{color:var(--suave);margin:18px 0 12px}
+#ver-todos{margin-top:20px}
 #lista{background:var(--campo);border-radius:6px;padding:4px 26px}
 .linha+.linha{border-top:1px solid var(--fio)}
 .linha summary{display:flex;align-items:center;gap:12px;padding:19px 0;list-style:none}
@@ -144,6 +154,11 @@ legend,label.t{font-weight:650;padding:0;margin-bottom:9px;display:block}
 .resumo small{display:block;color:#a9bdd8;margin-top:14px;font-size:.9375rem}
 
 #loja{background:var(--nevoa)}
+.fotos,.avaliacoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:26px}
+.fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.avaliacoes blockquote{margin:0;background:var(--campo);border-radius:6px;padding:18px}
+.avaliacoes cite{display:block;margin-top:10px;color:var(--suave);font-style:normal}
+#garantia p{margin-top:14px}
 .loja{display:grid;grid-template-columns:1fr 1fr;gap:60px}
 .loja h2{margin-bottom:18px}
 .loja address{font-style:normal;margin-bottom:24px;font-size:1.125rem}
@@ -157,7 +172,7 @@ footer{background:var(--noite);color:#d4e0f0;padding-block:32px}
 footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
 #link-conta{padding:10px 0}
 #link-conta,.marca,header nav a{white-space:nowrap}
-@media(min-width:861px) and (max-width:1023px){header .w{gap:18px}header nav{gap:16px}}
+@media(min-width:861px) and (max-width:1023px){header .w{gap:14px}header nav{gap:13px}#link-conta,header nav a{font-size:.9375rem}}
 #ver{flex-basis:100%;min-width:0;margin-block:6px}
 
 
@@ -180,9 +195,11 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
 .janela{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:4px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--painel);border-radius:7px;box-shadow:inset 0 0 0 1px var(--borda),0 12px 28px #0009;padding:6px}
 .janela [role=option]{padding:11px 12px;border-radius:5px;cursor:pointer}
 .janela [role=option]:hover,.janela [aria-selected=true]{background:var(--cobalto);color:#fff}
+.janela .naosei{color:var(--link);font-weight:650}
 .janela .grupo{padding:8px 12px 2px;font-size:.875rem;color:var(--suave)}
 #v-preco{background:var(--painel);box-shadow:inset 0 0 0 1px var(--fio);border-radius:6px;padding:16px;margin-bottom:14px}
 #v-preco p{margin-top:10px}
+#v-preco small{display:block;color:#c9d7ea;font-size:1rem}
 #v-preco b{display:block}
 #v-preco strong{font-variant-numeric:tabular-nums;white-space:nowrap}
 #v-preco .bt{width:100%;margin-top:14px}
@@ -204,14 +221,20 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
  .peca text{font-size:38px}
  .hero svg.fone{max-height:200px}.hero .w{gap:16px;padding-block:24px}.hero #diag{margin:10px 0 14px;min-height:1.6em}
 }
-@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:10px;padding-inline:14px}.marca{font-size:1.05rem}#link-conta{font-size:.8125rem}header .bt{padding-inline:12px;font-size:.9375rem}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
-@media(max-width:359px){header .w{gap:8px;padding-inline:10px}.marca{font-size:.9375rem}#link-conta{font-size:.75rem}header .bt{padding-inline:8px;font-size:.8125rem}}
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:8px;padding-inline:10px}.marca{font-size:.95rem;gap:6px}#link-conta{font-size:.72rem}header .bt{padding-inline:9px;font-size:.875rem}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(max-width:359px){header .w{gap:6px;padding-inline:8px}.marca{font-size:.82rem;gap:4px}.marca svg{width:34px;height:34px;margin-inline:-6px}#link-conta{font-size:.66rem}header .bt{padding-inline:7px;font-size:.75rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <header><div class="w">
- <a class="marca" href="#topo">Polibit Cell</a>
+ <a class="marca" href="#topo">
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="22" y="6" width="52" height="84" rx="12" fill="none" stroke="#ffffff" stroke-width="7"/>
+  <path d="M41 18h14" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M34 50l10 10 19-23" fill="none" stroke="#7da2ff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+<span>Polibit Cell<small>Assistência técnica</small></span></a>
  <nav aria-label="Principal"><a href="#sinais">Consertos</a><a href="#aparelhos">Aparelhos</a><a href="#pedido" data-modo="orc">Orçamento</a><a href="#loja">Onde fica</a></nav>
  <a id="link-conta" href="entrar.html" hidden>Acompanhar conserto</a>
  <a class="bt" href="#pedido" data-modo="age">Agendar</a>
@@ -286,6 +309,7 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
  <h2>Encontre seu aparelho</h2>
  <div class="barra"><div class="campo"><label class="t" for="busca">Buscar modelo</label><input id="busca" type="search" placeholder="Ex.: A32, iPhone 13, G54" autocomplete="off"></div>
  <div class="op marcas" id="marcas" role="group" aria-label="Marca"></div></div>
+ <button type="button" class="bt bt2" id="ver-todos" aria-expanded="false" aria-controls="lista">Ver todos os modelos</button>
  <p id="conta" role="status"></p>
  <div id="lista"></div>
 </div></section>
@@ -333,6 +357,22 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
    <small id="r-nota"></small>
   </aside>
  </form>
+</div></section>
+
+<!-- Espaços reservados. Cada um fica escondido até receber conteúdo real: preencha e apague o "hidden". -->
+<section id="fotos" hidden><div class="w">
+ <h2>Nossa loja</h2>
+ <div class="fotos"><!-- uma linha por foto: <img src="fotos/nome.jpg" alt="O que aparece na foto" loading="lazy"> --></div>
+</div></section>
+
+<section id="avaliacoes" hidden><div class="w">
+ <h2>Avaliações de clientes</h2>
+ <div class="avaliacoes"><!-- uma por avaliação: <blockquote><p>Texto do cliente, sem mudar</p><cite>Nome, onde e quando avaliou</cite></blockquote> --></div>
+</div></section>
+
+<section id="garantia" hidden><div class="w">
+ <h2>Garantia</h2>
+ <!-- prazo, o que cobre, o que não cobre e como pedir: um <p> para cada -->
 </div></section>
 
 <section id="loja"><div class="w loja">
@@ -416,7 +456,7 @@ function montaHoras(){
 // null: sem modelo digitado; {}: modelo sem preço
 function registro(marcaDe=$('#marca').value,modeloDe=$('#modelo').value){
  const mm=marcaDe.startsWith('Apple')?'Apple':marcaDe,q=norm(modeloDe);
- if(!q)return null;
+ if(!q||semModelo(modeloDe))return null;
  if(Date.now()-Date.parse(PRECOS.atualizado)>PRECO_VALE_DIAS*864e5)return {};
  const t=PRECOS.precos[mm]||{},todos=Object.values(APARELHOS[mm]||{}).join(',').split(',');
  const igual=(x,y)=>norm(x)===y||norm(x.replace(/^(Galaxy|iPhone|Moto) /,''))===y;
@@ -452,9 +492,11 @@ function corrige(texto){
   return acerta(w)||w;
  });
 }
+const NAO_SEI='Não sei meu modelo';
+const semModelo=v=>norm(v)===norm(NAO_SEI);
 // marca e modelo sem repetir: "iPhone 13", "Moto G54", "Samsung Galaxy A15"
 const JA_DIZ_A_MARCA={'Apple (iPhone)':/^iphone/i,Apple:/^iphone/i,Motorola:/^moto(rola)?\b/i,Xiaomi:/^xiaomi\b/i,Samsung:/^samsung\b/i};
-const nomeAparelho=(marca,modelo)=>JA_DIZ_A_MARCA[marca]?.test(modelo)?modelo:[marca,modelo].filter(Boolean).join(' ');
+const nomeAparelho=(marca,modelo)=>semModelo(modelo)?(marca&&marca!=='Outra'?marca+', não sei o modelo':NAO_SEI):JA_DIZ_A_MARCA[marca]?.test(modelo)?modelo:[marca,modelo].filter(Boolean).join(' ');
 // 6. a linha Galaxy A é grande: vira uma linha por faixa (A01 a A07, A10 a A17...)
 function faixas(linha,modelos){
  if(linha!=='Galaxy A')return [[linha,modelos]];
@@ -478,9 +520,9 @@ let precoVisto='';
 function precoFinal(){const v=precoTela();if(!v||!comPrioridade())return v;const o={};for(const k in v)o[k]=v[k]+TAXA_PRIORIDADE;return o}
 function escolhida(){const v=precoTela();return v?val('opcao')||(v.boa&&v.top?'':v.top?'top':'boa'):''}
 function mostraPreco(){
- const v=precoFinal(),c=precoConector(),bat=pecas().includes('Bateria')&&!!$('#modelo').value.trim(),pr=comPrioridade(),ver=JSON.stringify(v)+$('#modelo').value,obs=[];
+ const v=precoFinal(),c=precoConector(),bat=pecas().includes('Bateria')&&!!$('#modelo').value.trim()&&!semModelo($('#modelo').value),pr=comPrioridade(),ver=JSON.stringify(v)+$('#modelo').value,obs=[];
  $('#preco').hidden=v===null&&c===null&&!bat;if($('#preco').hidden)return;
- const semValor=!v&&!c&&!!$('#modelo').value.trim();$('#p-zap').hidden=!semValor;
+ const semValor=!v&&!c&&!!$('#modelo').value.trim()&&!semModelo($('#modelo').value);$('#p-zap').hidden=!semValor;
  if(semValor)$('#p-zap').href='https://wa.me/'+LOJA.whatsapp+'?text='+encodeURIComponent(['Olá! Quero saber o preço do conserto.',pecas().length&&'Defeito: '+pecas().join(', '),'Aparelho: '+nomeAparelho($('#marca').value,$('#modelo').value.trim())].filter(Boolean).join('\n'));
  $('#p-val').textContent=v?'Sua tela nova a partir de '+reais(v.boa||v.top):c?'Conector novo a partir de '+reais(c+(pr?TAXA_PRIORIDADE:0)):'Peça o valor '+(v===0?'da sua tela':c===0?'do conector':'da sua bateria');
  if(ver!==precoVisto){
@@ -542,7 +584,7 @@ $('#t-orc').onclick=()=>trocaModo('orc');$('#t-age').onclick=()=>trocaModo('age'
 $('#form').addEventListener('input',e=>{if(e.target.name==='dia')montaHoras();const k=e.target.name||e.target.id;const er=$('#e-'+k);if(er)er.textContent='';pinta()});
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
- const f={peca:!pecas().length&&'Escolha pelo menos uma opção.',marca:!$('#marca').value&&'Escolha a marca.',modelo:/^(n[ãa]o\s*sei)?$/i.test($('#modelo').value.trim())&&'Escreva o modelo do aparelho.',dia:modo==='age'&&!val('dia')&&'Escolha o dia.',hora:modo==='age'&&!val('hora')&&'Escolha o horário.',nome:!$('#nome').value.trim()&&'Escreva seu nome.'};
+ const f={peca:!pecas().length&&'Escolha pelo menos uma opção.',marca:!$('#marca').value&&!semModelo($('#modelo').value)&&'Escolha a marca.',modelo:/^(n[ãa]o\s*sei)?$/i.test($('#modelo').value.trim())&&'Escreva o modelo do aparelho.',dia:modo==='age'&&!val('dia')&&'Escolha o dia.',hora:modo==='age'&&!val('hora')&&'Escolha o horário.',nome:!$('#nome').value.trim()&&'Escreva seu nome.'};
  let ruim='';for(const k in f){$('#e-'+k).textContent=f[k]||'';if(f[k]&&!ruim)ruim=k}
  if(ruim){($('#'+ruim)||$(`input[name=${ruim}]`))?.focus();return}
  const o=$('#obs').value.trim();
@@ -551,11 +593,14 @@ $('#form').addEventListener('submit',e=>{
  $('#zap').href=u;$('#env').hidden=true;$('#pronto').hidden=false;window.open(u,'_blank','noopener');
 });
 (()=>{const n=agora(),h=n.getUTCHours();const ab=util(n)&&h>=LOJA.abre&&h<LOJA.fecha;$('#estado').classList.toggle('aberto',ab);$('#estado').textContent=ab?'Aberto agora, até as '+LOJA.fecha+'h':'Fechado agora'})();
-let mk='Samsung';
+let mk='Samsung',listaAberta=false;
 function catalogo(){
  let q=norm($('#busca').value);const L=$('#lista');let n=0;L.textContent='';
  if(q&&!Object.entries(APARELHOS).some(([m,ls])=>Object.values(ls).join(',').split(',').some(x=>comeca(m==='Samsung'?'Galaxy '+x:x,q,m))))q=norm(corrige($('#busca').value));
  $$('#marcas button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===mk));
+ // a lista começa fechada; a busca fica sempre à mostra e, digitando, o resultado aparece
+ $('#marcas').hidden=!listaAberta;L.hidden=$('#conta').hidden=!listaAberta&&!q;
+ $('#ver-todos').hidden=!!q;$('#ver-todos').textContent=listaAberta?'Esconder a lista':'Ver todos os modelos';$('#ver-todos').setAttribute('aria-expanded',listaAberta);
  const so=linhaDaLetra(q);
  for(const m in APARELHOS){if(!q&&m!==mk)continue;
   for(const l in APARELHOS[m]){
@@ -572,6 +617,7 @@ function catalogo(){
 $('#marcas').innerHTML=Object.keys(APARELHOS).map(m=>`<button type="button">${m}</button>`).join('');
 $$('#marcas button').forEach(b=>b.onclick=()=>{mk=b.textContent;$('#busca').value='';catalogo()});
 $('#busca').addEventListener('input',catalogo);
+$('#ver-todos').onclick=()=>{listaAberta=!listaAberta;catalogo()};
 $('#v-prio').textContent='+ '+reais(TAXA_PRIORIDADE);catalogo();montaDias();trocaModo('orc');
 if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;catalogo();pinta()}}).catch(()=>{});
 </script>

@@ -52,7 +52,16 @@ const opcoesModelo = (texto, marca, escolhe) => sugestoes(texto, marca).map((m) 
   m, texto: m.nome, preco: precoDaLista(m), completo: [m.curto, m.inteiro],
   grupo: marca === m.marca ? m.linha : nomeMarca(m.marca) + ', ' + m.linha, escolhe: () => escolhe(m),
 }));
-const enterNoModelo = (texto, opcoes) => nomeExato(texto, opcoes.map((o) => o.m));
+function comNaoSei(opcoes, texto, escolhe) {
+  const naoSei = { texto: NAO_SEI, classe: 'naosei', escolhe };
+  return norm(texto) ? [...opcoes, naoSei] : [naoSei, ...opcoes];
+}
+function enterNoModelo(texto, opcoes) {
+  if (semModelo(texto)) return opcoes.findIndex((o) => !o.m);
+  const modelos = opcoes.filter((o) => o.m), i = nomeExato(texto, modelos.map((o) => o.m));
+  return i < 0 ? -1 : opcoes.indexOf(modelos[i]);
+}
+const digitouNaoSei = (texto) => /^\s*n[ãa]o\s*sei/i.test(texto);
 function marcasQueComecam(texto) {
   const q = norm(texto);
   return Object.keys(APARELHOS).filter((m) => norm(nomeMarca(m)).startsWith(q) || (m === 'Apple' && 'iphone'.startsWith(q)));
@@ -66,23 +75,23 @@ function elemento(tag, texto) {
 // preço do modelo escolhido, só das peças marcadas (sem marcar nada, não mostra preço)
 function desenhaPreco() {
   const caixa = $('#v-preco'), p = pecas(), quer = (x) => p.includes(x);
-  const r = registro(modelo.marca, modelo.nome);
+  const r = modelo.naoSei ? {} : registro(modelo.marca, modelo.nome);
   const linhas = [];
-  if (quer('Tela')) {
+  if (!modelo.naoSei && quer('Tela')) {
     if (r.boa) linhas.push([OPCAO.boa[0], r.boa]);
     if (r.top) linhas.push([OPCAO.top[0], r.top]);
     if (!r.boa && !r.top) linhas.push(['Tela', 0]);
   }
-  if (quer('Conector de carga')) linhas.push(['Conector de carga', r.conector || 0]);
-  if (quer('Bateria')) linhas.push(['Bateria', 0]);
+  if (!modelo.naoSei && quer('Conector de carga')) linhas.push(['Conector de carga', r.conector || 0]);
+  if (!modelo.naoSei && quer('Bateria')) linhas.push(['Bateria', 0]);
 
   const telas = r.boa && r.top && quer('Tela');
-  const chave = JSON.stringify([modelo.nome, linhas]);
+  const chave = JSON.stringify([modelo.marca, modelo.nome, linhas]);
   if (chave === desenhado) return; // evita redesenhar (e o leitor de tela repetir) sem mudança
   desenhado = chave;
 
   // o modelo daqui volta para o formulário, caso tenha sido trocado lá embaixo
-  const pedir = elemento('button', 'Pedir orçamento');
+  const pedir = elemento('button', 'Continuar');
   pedir.type = 'button';
   pedir.className = 'bt';
   pedir.onclick = () => { paraFormulario(); trocaModo('orc'); $('#pedido').scrollIntoView(); };
@@ -101,6 +110,8 @@ function desenhaPreco() {
   const paragrafo = ([titulo, valor]) => {
     const e = document.createElement('p');
     e.append(elemento('b', titulo), valor ? elemento('strong', 'a partir de ' + reais(valor)) : consulta());
+    const tela = Object.values(OPCAO).find(([nome]) => nome === titulo);
+    if (tela) e.append(elemento('small', tela[1]));
     return e;
   };
   // com duas telas, a pessoa escolhe aqui; a escolha vai para o orçamento
@@ -120,7 +131,7 @@ function desenhaPreco() {
         if (doFormulario) doFormulario.checked = true;
         pinta();
       };
-      texto.append(elemento('b', OPCAO[o][0]), elemento('strong', 'a partir de ' + reais(r[o])));
+      texto.append(elemento('b', OPCAO[o][0]), elemento('strong', 'a partir de ' + reais(r[o])), elemento('small', OPCAO[o][1]));
       rotulo.append(marcador, texto);
       grupo.append(rotulo);
     }
@@ -129,7 +140,7 @@ function desenhaPreco() {
   const resto = telas ? linhas.filter(([titulo]) => titulo !== OPCAO.boa[0] && titulo !== OPCAO.top[0]) : linhas;
   caixa.replaceChildren(elemento('h3', nomeAparelho(modelo.marca, modelo.nome)),
     ...(telas ? [escolhaTela()] : []), ...resto.map(paragrafo),
-    ...(linhas.length ? [] : [elemento('p', 'Marque o defeito acima para ver o preço.')]), pedir, agendar);
+    ...(linhas.length ? [] : [elemento('p', modelo.naoSei ? 'Sem o modelo não dá para mostrar o preço. Toque em Continuar e envie o pedido.' : 'Marque o defeito acima para ver o preço.')]), pedir, agendar);
 }
 
 function mostraBusca() {
@@ -139,7 +150,7 @@ function mostraBusca() {
   $('#v-preco').hidden = !modelo;
   $('.hero .acoes [data-modo=age]').hidden = !!modelo; // o cartão já mostra "Agendar horário"
   // modelo escolhido no topo: "Encontre seu aparelho" e o link dela no menu saem
-  $('#aparelhos').hidden = $('header nav a[href="#aparelhos"]').hidden = !!modelo;
+  $('#aparelhos').hidden = $('header nav a[href="#aparelhos"]').hidden = !!modelo && !modelo.naoSei; // sem saber o modelo, a lista ajuda
 
   const semResultado = !!texto && !modelo && !sugestoes(texto).length;
   const marcaDesconhecida = !!cMarca.value.trim() && !marcasQueComecam(cMarca.value).length;
@@ -148,7 +159,7 @@ function mostraBusca() {
   const tela = p.includes('Tela') ? val('opcao') : '';
   $$('input[name=v-opcao]').forEach((i) => { i.checked = i.value === tela; });
 
-  const aparelho = modelo ? nomeAparelho(modelo.marca, modelo.nome) : nomeAparelho(cMarca.value.trim(), texto);
+  const aparelho = modelo && !modelo.naoSei ? nomeAparelho(modelo.marca, modelo.nome) : nomeAparelho(cMarca.value.trim(), texto);
   // o defeito e o aparelho escolhidos vão na mensagem
   const zap = (abertura, qual) => 'https://wa.me/' + LOJA.whatsapp + '?text=' + encodeURIComponent(
     [abertura, p.length && 'Defeito: ' + p.join(', '), qual && 'Aparelho: ' + qual, tela && 'Tela: ' + OPCAO[tela][0], quando && 'Para quando: ' + quando].filter(Boolean).join('\n'));
@@ -162,7 +173,7 @@ function mostraBusca() {
 
 // leva a escolha para o formulário de orçamento, mais abaixo
 function paraFormulario() {
-  $('#marca').value = modelo ? nomeMarca(modelo.marca) : '';
+  $('#marca').value = modelo ? nomeMarca(modelo.marca) : ''; // em "não sei", a marca pode ficar vazia
   $('#modelo').value = modelo ? modelo.nome : '';
   $('#e-marca').textContent = $('#e-modelo').textContent = '';
   pinta(); // atualiza o resumo e, pelo evento 'pinta', o preço daqui
@@ -179,9 +190,15 @@ function escolheModelo(m) {
   cMarca.value = nomeMarca(m.marca);
   paraFormulario();
 }
+function escolheNaoSei() {
+  modelo = { naoSei: true, marca: querida, nome: NAO_SEI };
+  cModelo.value = NAO_SEI;
+  paraFormulario();
+}
 function escolheMarca(m) {
   querida = m;
   cMarca.value = nomeMarca(m);
+  if (modelo?.naoSei) { modelo.marca = m; return paraFormulario(); }
   if (modelo && modelo.marca === m) return mostraBusca();
   if (modelo) cModelo.value = '';
   limpaModelo();
@@ -220,6 +237,7 @@ function janelinha(campo, janela, opcoes, aoFocar, aoDigitar, noEnter = () => 0)
         janela.append(g);
       }
       const e = elemento('div', o.texto);
+      if (o.classe) e.className = o.classe;
       if (o.preco) e.append(elemento('small', o.preco));
       e.id = janela.id + '-' + itens.length;
       e.setAttribute('role', 'option');
@@ -235,22 +253,23 @@ function janelinha(campo, janela, opcoes, aoFocar, aoDigitar, noEnter = () => 0)
     itens[ativo]?.removeAttribute('aria-selected');
     ativo = (i + itens.length) % itens.length;
     itens[ativo].setAttribute('aria-selected', 'true');
-    itens[ativo].scrollIntoView({ block: 'nearest' });
+    // rola só a janelinha, não a página
+    const e = itens[ativo];
+    if (e.offsetTop < janela.scrollTop) janela.scrollTop = e.offsetTop;
+    else if (e.offsetTop + e.offsetHeight > janela.scrollTop + janela.clientHeight) janela.scrollTop = e.offsetTop + e.offsetHeight - janela.clientHeight;
     campo.setAttribute('aria-activedescendant', itens[ativo].id);
   };
   janela.addEventListener('mousedown', (e) => e.preventDefault()); // o toque na lista não tira o foco do campo
   campo.addEventListener('focus', () => {
     campo.select();
     abre(aoFocar());
-    // no celular, sobe o campo para a lista caber acima do teclado
-    if (matchMedia('(max-width:860px)').matches) campo.parentElement.scrollIntoView();
   });
   campo.addEventListener('click', () => { if (janela.hidden) abre(aoFocar()); });
   campo.addEventListener('input', () => {
     aoDigitar();
     abre(campo.value);
     // nome completo e sem outra versão: escolhe e fecha sozinha
-    const lista = opcoes(campo.value), q = norm(campo.value);
+    const lista = opcoes(campo.value).filter((o) => o.classe !== 'naosei'), q = norm(campo.value);
     if (lista.length === 1 && lista[0].completo?.includes(q)) { lista[0].escolhe(); fecha(); campo.blur(); }
   });
   // toque fora do campo fecha a lista
@@ -274,12 +293,13 @@ janelinha(cMarca, $('#j-marca'),
   () => {
     const achadas = marcasQueComecam(cMarca.value);
     querida = norm(cMarca.value) && achadas.length === 1 ? achadas[0] : '';
+    if (modelo?.naoSei) { modelo.marca = querida; return paraFormulario(); }
     if (modelo) cModelo.value = '';
     limpaModelo();
   });
 
 janelinha(cModelo, $('#j-modelo'),
-  (texto) => opcoesModelo(texto, querida, escolheModelo),
+  (texto) => comNaoSei(opcoesModelo(texto, querida, escolheModelo), texto, escolheNaoSei),
   () => (modelo ? '' : cModelo.value), // com um modelo já escolhido, mostra todos para trocar
   () => {
     // mostra a marca do que foi achado; volta para a escolhida quando ela voltar a ter resultado
@@ -295,6 +315,7 @@ cMarca.addEventListener('change', () => {
 });
 cModelo.addEventListener('change', () => {
   if (modelo) return;
+  if (digitouNaoSei(cModelo.value)) return escolheNaoSei();
   const lista = sugestoes(cModelo.value), i = nomeExato(cModelo.value, lista);
   if (i >= 0) return escolheModelo(lista[i]);
   // modelo que não está na lista: segue escrito para o orçamento
@@ -328,6 +349,11 @@ function marcaNoFormulario(nome) {
   if (iguais.length && !iguais.some((m) => nomeMarca(m.marca) === nome)) fModelo.value = '';
   $('#e-marca').textContent = '';
 }
+function naoSeiNoFormulario() {
+  fModelo.value = NAO_SEI;
+  $('#e-marca').textContent = $('#e-modelo').textContent = '';
+  pinta();
+}
 function modeloNoFormulario(m) {
   fMarca.value = marcaAntes = nomeMarca(m.marca);
   fModelo.value = m.nome;
@@ -347,9 +373,9 @@ fModelo.addEventListener('focus', () => { marcaAntes = fMarca.value; }); // ante
 janelinha(fModelo, $('#j-f-modelo'),
   (texto) => {
     const marca = marcaDoTexto(marcaAntes);
-    return marca === null ? [] : opcoesModelo(texto, marca, modeloNoFormulario);
+    return comNaoSei(marca === null ? [] : opcoesModelo(texto, marca, modeloNoFormulario), texto, naoSeiNoFormulario);
   },
-  () => (MODELOS.some((m) => m.nome === fModelo.value) ? '' : fModelo.value),
+  () => (semModelo(fModelo.value) || MODELOS.some((m) => m.nome === fModelo.value) ? '' : fModelo.value),
   () => {
     const marca = marcaDoTexto(marcaAntes);
     if (marca === null) return;
@@ -357,6 +383,7 @@ janelinha(fModelo, $('#j-f-modelo'),
     fMarca.value = norm(fModelo.value) && marcas.length === 1 ? nomeMarca(marcas[0]) : marcaAntes;
   }, enterNoModelo);
 fModelo.addEventListener('change', () => {
+  if (digitouNaoSei(fModelo.value)) return naoSeiNoFormulario();
   const marca = marcaDoTexto(marcaAntes);
   if (marca === null) return;
   const lista = sugestoes(fModelo.value, marca), i = nomeExato(fModelo.value, lista);
@@ -374,7 +401,6 @@ cQuando.addEventListener('change', () => {
 $('#abre-ver').addEventListener('click', () => {
   $('#ver').hidden = false;
   $('#abre-ver').setAttribute('aria-expanded', 'true');
-  $('#ver').scrollIntoView({ block: 'nearest' });
 });
 document.addEventListener('pinta', mostraBusca);
 mostraBusca(); // já deixa os links do WhatsApp prontos
