@@ -140,7 +140,7 @@ function desenhaPreco() {
   const resto = telas ? linhas.filter(([titulo]) => titulo !== OPCAO.boa[0] && titulo !== OPCAO.top[0]) : linhas;
   caixa.replaceChildren(elemento('h3', nomeAparelho(modelo.marca, modelo.nome)),
     ...(telas ? [escolhaTela()] : []), ...resto.map(paragrafo),
-    ...(linhas.length ? [] : [elemento('p', modelo.naoSei ? 'Sem o modelo não dá para mostrar o preço. Toque em Continuar e envie o pedido.' : 'Marque o defeito acima para ver o preço.')]), cxQuando, Object.assign(elemento('p', 'Garantia de 90 dias'), { className: 'garantia' }), pedir, agendar);
+    ...(linhas.length ? [] : [elemento('p', modelo.naoSei ? 'Sem o modelo não dá para mostrar o preço. Toque em Continuar e envie o pedido.' : 'Marque o defeito acima para ver o preço.')]), cxQuando, seloGarantia(), pedir, agendar);
 }
 
 function mostraBusca() {
