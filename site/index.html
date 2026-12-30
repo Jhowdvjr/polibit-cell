@@ -83,7 +83,7 @@ section{padding-block:80px}
 .linha+.linha{border-top:1px solid var(--fio)}
 .linha summary{display:flex;align-items:center;gap:12px;padding:19px 0;list-style:none}
 .linha summary::-webkit-details-marker{display:none}
-.linha summary span{color:var(--suave);margin-left:auto}
+.linha summary span{color:var(--suave);margin-left:auto;white-space:nowrap}
 .linha summary::after{content:"";width:9px;height:9px;border:solid var(--link);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-5px 4px 0 4px}
 .linha[open] summary::after{transform:rotate(225deg);margin-top:5px}
 .linha .op{padding-bottom:24px}
@@ -217,7 +217,7 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
 <div class="hero"><div class="w">
  <div class="txt">
   <h1>Quebrou a tela? A bateria viciou? Não carrega mais?</h1>
-  <p>A gente conserta aqui no Parque Santo Antônio. Marque o que está com problema e chame no WhatsApp para saber o valor.</p>
+  <p>A gente conserta aqui no Parque Santo Antônio. Marque o que está com problema, veja o preço aqui no site e confirme pelo WhatsApp.</p>
  </div>
  <svg class="fone" viewBox="0 0 620 600" aria-hidden="true">
   <defs>
@@ -346,7 +346,14 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
 <script>
 // ===== Dados da loja: altere aqui =====
 const TAXA_PRIORIDADE=70; // em reais
-const LOJA={whatsapp:'5511967892909',abre:8,fecha:18,diasNaAgenda:8,fechado:['01-01','12-25']}; // fechado: MM-DD
+// Datas em que a loja não abre (sábado e domingo já ficam de fora). Uma por linha:
+// 'MM-DD' vale todo ano; 'AAAA-MM-DD' vale só naquele dia. O mês vem antes do dia.
+const DATAS_FECHADAS=[
+ '01-01',
+ '12-25',
+ '2026-12-31',
+];
+const LOJA={whatsapp:'5511967892909',abre:8,fecha:18,diasNaAgenda:8};
 // Catálogo: para incluir ou tirar um modelo, edite a lista. Separe por vírgula.
 const APARELHOS={
 Samsung:{
@@ -382,7 +389,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[^a-z0-9+]/g,'');
 let modo='orc';
 const agora=()=>new Date(Date.now()-3*36e5); // São Paulo (UTC-3), lido com getUTC*
-const util=d=>d.getUTCDay()%6!==0&&!LOJA.fechado.includes(d.toISOString().slice(5,10));
+const util=d=>d.getUTCDay()%6!==0&&!DATAS_FECHADAS.some(f=>d.toISOString().slice(0,10).endsWith(f));
 const val=n=>$(`input[name=${n}]:checked`)?.value||'';
 const pecas=()=>$$('input[name=peca]:checked').map(i=>i.value);
 const fmt=iso=>new Date(iso+'T12:00Z').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',timeZone:'UTC'}).replace('.','');
@@ -417,7 +424,38 @@ const linhaDaLetra=q=>q.length===1&&APARELHOS.Samsung['Galaxy '+q.toUpperCase()]
 // busca pelo começo do nome, ignorando espaços e maiúsculas
 function comeca(nome,q,marcaDe){
  const curto=norm(nome.replace(/^(Galaxy|iPhone|Moto|Redmi|Poco|Xiaomi) /,''));
- return !q||curto.startsWith(q)||(q.length>1&&(norm(nome).startsWith(q)||norm(marcaDe+nome).startsWith(q)));
+ return !q||curto.startsWith(q)||(q.length>1&&(norm(nome).startsWith(q)||norm(marcaDe+nome).startsWith(q)||norm(marcaDe+nome.replace(/^(Galaxy|iPhone|Moto) /,'')).startsWith(q)));
+}
+// palavras que aparecem na lista de modelos, para aceitar um erro de digitação nelas
+const PALAVRAS=[...new Set(['apple','iphone','samsung','motorola','xiaomi',...Object.values(APARELHOS).flatMap(l=>[...Object.keys(l),...Object.values(l)]).join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/[a-z]{4,}/g)])];
+// uma letra trocada, a mais, a menos ou duas invertidas
+function umErro(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ let i=0;while(i<a.length&&a[i]===b[i])i++;
+ return a.slice(i+1)===b.slice(i+1)||a.slice(i)===b.slice(i+1)||a.slice(i+1)===b.slice(i)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2));
+}
+// "galaxi a15" vira "galaxy a15". Só usado quando a busca como foi digitada não acha nada.
+function corrige(texto){
+ const t=texto.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const acerta=w=>{if(PALAVRAS.includes(w))return w;const c=PALAVRAS.filter(p=>umErro(w,p));return c.length===1?c[0]:''};
+ return t.replace(/[a-z]{4,}/g,(w,i)=>{
+  if(PALAVRAS.includes(w))return w;
+  const depois=t.slice(i+w.length);
+  if(!depois&&PALAVRAS.some(p=>p.startsWith(w)))return w; // ainda está digitando
+  // sem espaço, a letra da linha vem colada: "galaxia15"
+  if(/^\d/.test(depois)&&/[asmjz]$/.test(w)){const base=acerta(w.slice(0,-1));if(base)return base+w.slice(-1)}
+  return acerta(w)||w;
+ });
+}
+// marca e modelo sem repetir: "iPhone 13", "Moto G54", "Samsung Galaxy A15"
+const JA_DIZ_A_MARCA={'Apple (iPhone)':/^iphone/i,Apple:/^iphone/i,Motorola:/^moto(rola)?\b/i,Xiaomi:/^xiaomi\b/i,Samsung:/^samsung\b/i};
+const nomeAparelho=(marca,modelo)=>JA_DIZ_A_MARCA[marca]?.test(modelo)?modelo:[marca,modelo].filter(Boolean).join(' ');
+// 6. a linha Galaxy A é grande: vira uma linha por faixa (A01 a A07, A10 a A17...)
+function faixas(linha,modelos){
+ if(linha!=='Galaxy A')return [[linha,modelos]];
+ const grupos=new Map(),numero=x=>x.match(/A\d+/)[0];
+ for(const x of modelos){const d=Math.min(+numero(x)[1],7);grupos.set(d,[...(grupos.get(d)||[]),x])}
+ return [...grupos.values()].map(g=>{const de=numero(g[0]),ate=numero(g.at(-1));return [de===ate?'Galaxy '+de:de+' a '+ate,g]});
 }
 // texto curto de preço para as listas; guardado para não refazer a conta a cada letra
 const cachePreco=new Map();
@@ -438,7 +476,7 @@ function mostraPreco(){
  const v=precoFinal(),c=precoConector(),bat=pecas().includes('Bateria')&&!!$('#modelo').value.trim(),pr=comPrioridade(),ver=JSON.stringify(v)+$('#modelo').value,obs=[];
  $('#preco').hidden=v===null&&c===null&&!bat;if($('#preco').hidden)return;
  const semValor=!v&&!c&&!!$('#modelo').value.trim();$('#p-zap').hidden=!semValor;
- if(semValor)$('#p-zap').href='https://wa.me/'+LOJA.whatsapp+'?text='+encodeURIComponent(['Olá! Quero saber o preço do conserto.',pecas().length&&'Defeito: '+pecas().join(', '),'Aparelho: '+[$('#marca').value,$('#modelo').value.trim()].filter(Boolean).join(' ')].filter(Boolean).join('\n'));
+ if(semValor)$('#p-zap').href='https://wa.me/'+LOJA.whatsapp+'?text='+encodeURIComponent(['Olá! Quero saber o preço do conserto.',pecas().length&&'Defeito: '+pecas().join(', '),'Aparelho: '+nomeAparelho($('#marca').value,$('#modelo').value.trim())].filter(Boolean).join('\n'));
  $('#p-val').textContent=v?'Sua tela nova a partir de '+reais(v.boa||v.top):c?'Conector novo a partir de '+reais(c+(pr?TAXA_PRIORIDADE:0)):'Peça o valor '+(v===0?'da sua tela':c===0?'do conector':'da sua bateria');
  if(ver!==precoVisto){
   precoVisto=ver;const antes=val('opcao');
@@ -463,7 +501,7 @@ function textoPreco(){
 }
 const comPrioridade=()=>$('#prio').checked&&!$('#cx-prio').hidden;
 function linhas(){
- const l=[['Conserto',pecas().join(', ')],['Aparelho',[$('#marca').value,$('#modelo').value.trim()].filter(Boolean).join(' ')]];
+ const l=[['Conserto',pecas().join(', ')],['Aparelho',nomeAparelho($('#marca').value,$('#modelo').value.trim())]];
  if(modo==='age')l.push(['Dia',val('dia')&&fmt(val('dia'))],['Horário',val('hora')]);
  else if(val('quando'))l.push(['Para quando',val('quando')]);
  if(comPrioridade())l.push(['Prioridade','Sim, + '+reais(TAXA_PRIORIDADE)]);
@@ -510,18 +548,20 @@ $('#form').addEventListener('submit',e=>{
 (()=>{const n=agora(),h=n.getUTCHours();const ab=util(n)&&h>=LOJA.abre&&h<LOJA.fecha;$('#estado').classList.toggle('aberto',ab);$('#estado').textContent=ab?'Aberto agora, até as '+LOJA.fecha+'h':'Fechado agora'})();
 let mk='Samsung';
 function catalogo(){
- const q=norm($('#busca').value),L=$('#lista');let n=0;L.textContent='';
+ let q=norm($('#busca').value);const L=$('#lista');let n=0;L.textContent='';
+ if(q&&!Object.entries(APARELHOS).some(([m,ls])=>Object.values(ls).join(',').split(',').some(x=>comeca(m==='Samsung'?'Galaxy '+x:x,q,m))))q=norm(corrige($('#busca').value));
  $$('#marcas button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===mk));
  const so=linhaDaLetra(q);
  for(const m in APARELHOS){if(!q&&m!==mk)continue;
   for(const l in APARELHOS[m]){
    if(so&&(m!=='Samsung'||l!==so))continue;
-   const ms=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>comeca(x,q,m));
-   if(!ms.length)continue;n+=ms.length;
-   const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;if(!q)d.name='linha';o.className='op';t.textContent=l;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
+   const achados=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>comeca(x,q,m));
+   if(!achados.length)continue;n+=achados.length;
+   for(const [titulo,ms] of faixas(l,achados)){
+   const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;if(!q)d.name='linha';o.className='op';t.textContent=titulo;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
    ms.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.replace(/^Galaxy /,'');const pc=document.createElement('small');pc.textContent=precoCurto(m,x);b.append(pc);b.setAttribute('aria-label','Pedir orçamento: '+m+' '+x);
     b.onclick=()=>{$('#marca').value=m==='Apple'?'Apple (iPhone)':m;$('#modelo').value=x;$('#e-marca').textContent=$('#e-modelo').textContent='';$('#busca').value='';catalogo();pinta();$('#pedido').scrollIntoView()};o.append(b)});
-   d.append(h,o);L.append(d)}}
+   d.append(h,o);L.append(d)}}}
  $('#conta').textContent=n?n+(n===1?' modelo. ':' modelos. ')+(q?'Toque no seu para pedir orçamento.':'Toque na linha para ver os aparelhos.'):'Esse modelo não está na lista. Escreva o nome dele no pedido de orçamento, logo abaixo.';
 }
 $('#marcas').innerHTML=Object.keys(APARELHOS).map(m=>`<button type="button">${m}</button>`).join('');

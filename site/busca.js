@@ -16,6 +16,12 @@ let desenhado = '';
 
 // Busca pelo começo do nome. Com uma letra só, "Galaxy", "Moto" etc. não contam, a não ser que nada mais sirva.
 function procura(texto, lista) {
+  const achados = peloComeco(texto, lista);
+  if (achados.length) return achados;
+  const certo = corrige(texto);
+  return norm(certo) === norm(texto) ? achados : peloComeco(certo, lista);
+}
+function peloComeco(texto, lista) {
   const q = norm(texto);
   if (!q) return lista;
   const daLinha = lista.filter((m) => m.linha === linhaDaLetra(q));
@@ -104,7 +110,7 @@ function desenhaPreco() {
     return grupo;
   };
   const resto = telas ? linhas.filter(([titulo]) => titulo !== OPCAO.boa[0] && titulo !== OPCAO.top[0]) : linhas;
-  caixa.replaceChildren(elemento('h3', nomeMarca(modelo.marca) + ' ' + modelo.nome),
+  caixa.replaceChildren(elemento('h3', nomeAparelho(modelo.marca, modelo.nome)),
     ...(telas ? [escolhaTela()] : []), ...resto.map(paragrafo),
     ...(linhas.length ? [] : [elemento('p', 'Marque o defeito no começo da página para ver o preço.')]), pedir, agendar);
 }
@@ -114,7 +120,7 @@ function mostraBusca() {
   cQuando.value = quando; // o mesmo prazo do formulário lá de baixo
   if (modelo) desenhaPreco(); else desenhado = '';
   $('#v-preco').hidden = !modelo;
-  $('.hero .acoes [data-modo=age]').hidden = !!modelo;
+  $$('.hero .acoes [data-modo=age], header .w > .bt, .modo, [data-ir]').forEach((e) => { e.hidden = !!modelo; });
   // aparelho já escolhido em cima: "Encontre seu aparelho" (e o link dela no menu) não precisa aparecer
   $('#aparelhos').hidden = $('header nav a[href="#aparelhos"]').hidden = !!modelo;
 
@@ -125,13 +131,13 @@ function mostraBusca() {
   const tela = p.includes('Tela') ? val('opcao') : '';
   $$('input[name=v-opcao]').forEach((i) => { i.checked = i.value === tela; });
 
-  const aparelho = modelo ? nomeMarca(modelo.marca) + ' ' + modelo.nome : [cMarca.value.trim(), texto].filter(Boolean).join(' ');
+  const aparelho = modelo ? nomeAparelho(modelo.marca, modelo.nome) : nomeAparelho(cMarca.value.trim(), texto);
   // o defeito e o aparelho escolhidos vão na mensagem
   const zap = (abertura, qual) => 'https://wa.me/' + LOJA.whatsapp + '?text=' + encodeURIComponent(
     [abertura, p.length && 'Defeito: ' + p.join(', '), qual && 'Aparelho: ' + qual, tela && 'Tela: ' + OPCAO[tela][0], quando && 'Para quando: ' + quando].filter(Boolean).join('\n'));
   $('#v-zap').href = zap('Olá! Quero saber o valor do conserto.', aparelho);
   $$('.v-consulta').forEach((a) => { a.href = zap('Olá! Quero saber o preço do conserto.', aparelho); });
-  const qual = aparelho || [$('#marca').value, $('#modelo').value.trim()].filter(Boolean).join(' ');
+  const qual = aparelho || nomeAparelho($('#marca').value, $('#modelo').value.trim());
   $$('[data-zap]').forEach((a) => {
     a.href = p.length || qual || quando ? zap('Olá! Vim pelo site da Polibit Cell.', qual) : 'https://wa.me/' + LOJA.whatsapp;
   });

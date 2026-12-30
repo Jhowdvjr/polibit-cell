@@ -11,7 +11,7 @@ const troca = (texto, f) => h('p', {}, h('button', { type: 'button', class: 'bt 
 const discreto = (texto, f) => h('button', { type: 'button', class: 'link', onclick: f }, texto);
 
 function login() {
-  mostra(h('h1', {}, 'Entrar'),
+  mostra(h('h1', {}, 'Acompanhar conserto'),
     form(async (d) => {
       await ok(sb.auth.signInWithPassword({ email: d.email, password: d.senha }));
       const p = await perfil();
