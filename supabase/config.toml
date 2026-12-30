@@ -1,0 +1,3 @@
+# A própria função confere o token e o cargo de quem chama.
+[functions.funcionarios]
+verify_jwt = false
