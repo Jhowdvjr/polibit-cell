@@ -18,6 +18,8 @@ let desenhado = '';
 function procura(texto, lista) {
   const q = norm(texto);
   if (!q) return lista;
+  const daLinha = lista.filter((m) => m.linha === linhaDaLetra(q));
+  if (daLinha.length) return daLinha;
   const achados = lista.filter((m) => comeca(m.nome, q, m.marca));
   if (achados.length || q.length > 1) return achados;
   return lista.filter((m) => m.inteiro.startsWith(q));
@@ -104,13 +106,14 @@ function desenhaPreco() {
   const resto = telas ? linhas.filter(([titulo]) => titulo !== OPCAO.boa[0] && titulo !== OPCAO.top[0]) : linhas;
   caixa.replaceChildren(elemento('h3', nomeMarca(modelo.marca) + ' ' + modelo.nome),
     ...(telas ? [escolhaTela()] : []), ...resto.map(paragrafo),
-    ...(linhas.length ? [] : [elemento('p', 'Marque o defeito acima para ver o preço.')]), pedir, agendar);
+    ...(linhas.length ? [] : [elemento('p', 'Marque o defeito no começo da página para ver o preço.')]), pedir, agendar);
 }
 
 function mostraBusca() {
   const texto = cModelo.value.trim(), p = pecas();
   if (modelo) desenhaPreco(); else desenhado = '';
   $('#v-preco').hidden = !modelo;
+  $('.hero .acoes [data-modo=age]').hidden = !!modelo;
 
   const semResultado = !!texto && !modelo && !sugestoes(texto).length;
   const marcaDesconhecida = !!cMarca.value.trim() && !marcasQueComecam(cMarca.value).length;

@@ -153,10 +153,12 @@ legend,label.t{font-weight:650;padding:0;margin-bottom:9px;display:block}
 .estado.aberto::before{background:#12925a}
 footer{background:var(--noite);color:#d4e0f0;padding-block:32px}
 footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
-#link-conta{line-height:1.25;text-align:right}
+#link-conta{padding:10px 0}
+#link-conta,.marca,header nav a{white-space:nowrap}
+@media(min-width:861px) and (max-width:1023px){header .w{gap:18px}header nav{gap:16px}}
 #ver{flex-basis:100%;min-width:0;margin-block:6px}
-.hero .txt .t-def{margin:0 0 9px;font-weight:650;font-size:1.0625rem}
-#ver .pecas{margin-bottom:14px}
+
+
 .janela [role=option]{display:flex;justify-content:space-between;gap:12px}
 .janela small{font-size:.875rem;color:var(--suave);white-space:nowrap}
 .janela [role=option]:hover small,.janela [aria-selected=true] small{color:#fff}
@@ -197,8 +199,8 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
  .hero .w{grid-template-columns:minmax(0,1fr)}
  .hero svg.fone{max-height:380px}
 }
-@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:14px}#link-conta{font-size:.9375rem;max-width:7.5em}.marca{white-space:nowrap}header .bt{padding-inline:14px}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
-@media(max-width:359px){header .w{gap:10px;padding-inline:14px}.marca{font-size:1.1rem}header .bt{padding-inline:10px}}
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:10px;padding-inline:14px}.marca{font-size:1.05rem}#link-conta{font-size:.8125rem}header .bt{padding-inline:12px;font-size:.9375rem}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(max-width:359px){header .w{gap:8px;padding-inline:10px}.marca{font-size:.9375rem}#link-conta{font-size:.75rem}header .bt{padding-inline:8px;font-size:.8125rem}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -225,8 +227,6 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
   <div id="ver" hidden>
    <div class="escolha"><label class="t" for="v-marca">Marca</label><input id="v-marca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-marca" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Toque ou digite"><div class="janela" id="j-marca" role="listbox" aria-label="Marcas" hidden></div></div>
    <div class="escolha"><label class="t" for="v-modelo">Modelo</label><input id="v-modelo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-modelo" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Ex.: A15, iPhone 13, G54"><div class="janela" id="j-modelo" role="listbox" aria-label="Modelos" hidden></div></div>
-   <p class="t-def" id="v-def">Qual é o defeito?</p>
-   <div class="pecas" role="group" aria-labelledby="v-def"><button type="button" data-p="Tela" aria-pressed="false">Tela</button><button type="button" data-p="Bateria" aria-pressed="false">Bateria</button><button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button></div>
    <div id="v-preco" aria-live="polite" hidden></div>
    <p id="v-nao" role="status" hidden><span id="v-nao-txt"></span> <a id="v-zap" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</p>
   </div>
@@ -407,6 +407,8 @@ function registro(marcaDe=$('#marca').value,modeloDe=$('#modelo').value){
  const k=Object.keys(t).find(x=>igual(x,q))||(todos.some(x=>igual(x,q)||igual('Galaxy '+x,q))?null:Object.keys(t).find(x=>igual(x,q+'5g')));
  return k?t[k]:{};
 }
+// uma letra só mostra a linha Galaxy dessa letra ("S": Galaxy S), quando ela existe
+const linhaDaLetra=q=>q.length===1&&APARELHOS.Samsung['Galaxy '+q.toUpperCase()]?'Galaxy '+q.toUpperCase():'';
 // busca pelo começo do nome, ignorando espaços e maiúsculas
 function comeca(nome,q,marcaDe){
  const curto=norm(nome.replace(/^(Galaxy|iPhone|Moto|Redmi|Poco|Xiaomi) /,''));
@@ -505,8 +507,10 @@ let mk='Samsung';
 function catalogo(){
  const q=norm($('#busca').value),L=$('#lista');let n=0;L.textContent='';
  $$('#marcas button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===mk));
+ const so=linhaDaLetra(q);
  for(const m in APARELHOS){if(!q&&m!==mk)continue;
   for(const l in APARELHOS[m]){
+   if(so&&(m!=='Samsung'||l!==so))continue;
    const ms=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>comeca(x,q,m));
    if(!ms.length)continue;n+=ms.length;
    const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;if(!q)d.name='linha';o.className='op';t.textContent=l;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
