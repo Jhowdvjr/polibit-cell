@@ -110,10 +110,13 @@ function desenhaPreco() {
 }
 
 function mostraBusca() {
-  const texto = cModelo.value.trim(), p = pecas();
+  const texto = cModelo.value.trim(), p = pecas(), quando = val('quando');
+  cQuando.value = quando; // o mesmo prazo do formulário lá de baixo
   if (modelo) desenhaPreco(); else desenhado = '';
   $('#v-preco').hidden = !modelo;
   $('.hero .acoes [data-modo=age]').hidden = !!modelo;
+  // aparelho já escolhido em cima: "Encontre seu aparelho" (e o link dela no menu) não precisa aparecer
+  $('#aparelhos').hidden = $('header nav a[href="#aparelhos"]').hidden = !!modelo;
 
   const semResultado = !!texto && !modelo && !sugestoes(texto).length;
   const marcaDesconhecida = !!cMarca.value.trim() && !marcasQueComecam(cMarca.value).length;
@@ -125,12 +128,12 @@ function mostraBusca() {
   const aparelho = modelo ? nomeMarca(modelo.marca) + ' ' + modelo.nome : [cMarca.value.trim(), texto].filter(Boolean).join(' ');
   // o defeito e o aparelho escolhidos vão na mensagem
   const zap = (abertura, qual) => 'https://wa.me/' + LOJA.whatsapp + '?text=' + encodeURIComponent(
-    [abertura, p.length && 'Defeito: ' + p.join(', '), qual && 'Aparelho: ' + qual, tela && 'Tela: ' + OPCAO[tela][0]].filter(Boolean).join('\n'));
+    [abertura, p.length && 'Defeito: ' + p.join(', '), qual && 'Aparelho: ' + qual, tela && 'Tela: ' + OPCAO[tela][0], quando && 'Para quando: ' + quando].filter(Boolean).join('\n'));
   $('#v-zap').href = zap('Olá! Quero saber o valor do conserto.', aparelho);
   $$('.v-consulta').forEach((a) => { a.href = zap('Olá! Quero saber o preço do conserto.', aparelho); });
   const qual = aparelho || [$('#marca').value, $('#modelo').value.trim()].filter(Boolean).join(' ');
   $$('[data-zap]').forEach((a) => {
-    a.href = p.length || qual ? zap('Olá! Vim pelo site da Polibit Cell.', qual) : 'https://wa.me/' + LOJA.whatsapp;
+    a.href = p.length || qual || quando ? zap('Olá! Vim pelo site da Polibit Cell.', qual) : 'https://wa.me/' + LOJA.whatsapp;
   });
 }
 
@@ -270,6 +273,14 @@ cModelo.addEventListener('change', () => {
   const q = norm(cModelo.value);
   const iguais = sugestoes(cModelo.value).filter((m) => m.curto === q || m.inteiro === q);
   if (!modelo && iguais.length === 1) escolheModelo(iguais[0]);
+});
+
+// prazo opcional: as opções são as mesmas do formulário, e a escolha vale para os dois
+const cQuando = $('#v-quando');
+$$('input[name=quando]').forEach((i) => cQuando.add(new Option(i.value, i.value)));
+cQuando.addEventListener('change', () => {
+  $$('input[name=quando]').forEach((i) => { i.checked = i.value === cQuando.value; });
+  pinta();
 });
 
 $('#abre-ver').addEventListener('click', () => {

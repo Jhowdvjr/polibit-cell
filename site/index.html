@@ -37,15 +37,16 @@ header nav a:hover{text-decoration:underline;text-underline-offset:6px}
 .bt2:hover{background:var(--campo)}
 
 .hero{background:#0d1a2f}
-.hero .w{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:36px;padding-block:44px}
-.hero .txt>p{margin:18px 0 26px;font-size:1.125rem}
+.hero .w{display:grid;grid-template-columns:1.08fr 1fr;align-items:center;gap:28px 36px;padding-block:44px}
+.conserto{grid-column:1/-1;max-width:720px;min-width:0}
+.hero .txt>p{margin-top:18px;font-size:1.125rem}
 .pecas{display:flex;flex-wrap:wrap;gap:8px}
 .pecas button{background:var(--campo);border:0;box-shadow:inset 0 0 0 1.5px var(--borda);border-radius:4px;padding:11px 17px;font-weight:600}
 .pecas button:hover{box-shadow:inset 0 0 0 1.5px var(--tinta)}
 .pecas button[aria-pressed=true]{background:var(--tinta);color:var(--fundo);box-shadow:none}
-.hero .txt>#diag{margin:14px 0 26px;min-height:3.2em;font-size:1.0625rem;color:var(--suave)}
+.hero #diag{margin:14px 0 26px;min-height:3.2em;font-size:1.0625rem;color:var(--suave)}
 .acoes{display:flex;flex-wrap:wrap;gap:12px}
-.hero svg.fone{width:100%;max-height:460px;display:block}
+.hero svg.fone{width:100%;max-height:360px;display:block}
 .peca{cursor:pointer}
 .peca .corpo{transition:transform .3s}
 .peca .fio{stroke:#6c7c92;stroke-width:1.5;fill:none}
@@ -173,7 +174,7 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
 #v-preco .bt2{margin-top:8px}
 .loja iframe{display:block;width:100%;height:260px;border:0;border-radius:6px;margin-top:18px;background:var(--campo)}
 .escolha{position:relative;margin-bottom:14px}
-.escolha input{width:100%;border:1.5px solid var(--borda);border-radius:7px;background:var(--campo);padding:13px}
+.escolha input,.escolha select{width:100%;border:1.5px solid var(--borda);border-radius:7px;background:var(--campo);padding:13px}
 .janela{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:4px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--painel);border-radius:7px;box-shadow:inset 0 0 0 1px var(--borda),0 12px 28px #0009;padding:6px}
 .janela [role=option]{padding:11px 12px;border-radius:5px;cursor:pointer}
 .janela [role=option]:hover,.janela [aria-selected=true]{background:var(--cobalto);color:#fff}
@@ -197,7 +198,7 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
 @media(min-width:600px){.sinais dd button{width:auto;padding-inline:26px}}
 @media(max-width:599px){
  .hero .w{grid-template-columns:minmax(0,1fr)}
- .hero svg.fone{max-height:380px}
+ .hero svg.fone{max-height:200px}.hero .w{gap:16px;padding-block:24px}.hero #diag{margin:10px 0 14px;min-height:1.6em}
 }
 @media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:10px;padding-inline:14px}.marca{font-size:1.05rem}#link-conta{font-size:.8125rem}header .bt{padding-inline:12px;font-size:.9375rem}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
 @media(max-width:359px){header .w{gap:8px;padding-inline:10px}.marca{font-size:.9375rem}#link-conta{font-size:.75rem}header .bt{padding-inline:8px;font-size:.8125rem}}
@@ -217,20 +218,6 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
  <div class="txt">
   <h1>Quebrou a tela? A bateria viciou? Não carrega mais?</h1>
   <p>A gente conserta aqui no Parque Santo Antônio. Marque o que está com problema e chame no WhatsApp para saber o valor.</p>
-  <div class="pecas" role="group" aria-label="Peças com defeito">
-   <button type="button" data-p="Tela" aria-pressed="false">Tela</button>
-   <button type="button" data-p="Bateria" aria-pressed="false">Bateria</button>
-   <button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button>
-  </div>
-  <p id="diag" role="status"></p>
-  <div class="acoes"><button type="button" class="bt" id="abre-ver" aria-expanded="false" aria-controls="ver">Ver preço do meu conserto</button>
-  <div id="ver" hidden>
-   <div class="escolha"><label class="t" for="v-marca">Marca</label><input id="v-marca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-marca" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Toque ou digite"><div class="janela" id="j-marca" role="listbox" aria-label="Marcas" hidden></div></div>
-   <div class="escolha"><label class="t" for="v-modelo">Modelo</label><input id="v-modelo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-modelo" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Ex.: A15, iPhone 13, G54"><div class="janela" id="j-modelo" role="listbox" aria-label="Modelos" hidden></div></div>
-   <div id="v-preco" aria-live="polite" hidden></div>
-   <p id="v-nao" role="status" hidden><span id="v-nao-txt"></span> <a id="v-zap" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</p>
-  </div>
-  <a class="bt bt2" data-zap target="_blank" rel="noopener" href="https://wa.me/5511967892909">Chamar no WhatsApp</a><a class="bt bt2" href="#pedido" data-modo="age">Agendar horário</a></div>
  </div>
  <svg class="fone" viewBox="0 0 620 600" aria-hidden="true">
   <defs>
@@ -261,6 +248,24 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
     <rect x="56" y="13" width="38" height="10" rx="5" fill="#0a1424"/><path d="M5 210 145 70v75L5 285z" fill="#fff" opacity=".1"/>
     <path d="M145 86 98 122 60 100M98 122l12 54 35 18M110 176l-50 42M98 122 70 164M60 100 34 104M70 164l-28 6M110 176l-6 40" fill="none" stroke="#fff" stroke-width="1.700" opacity=".95"/></g></g></g>
  </svg>
+ <div class="conserto">
+  <div class="pecas" role="group" aria-label="Peças com defeito">
+   <button type="button" data-p="Tela" aria-pressed="false">Tela</button>
+   <button type="button" data-p="Bateria" aria-pressed="false">Bateria</button>
+   <button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button>
+  </div>
+  <p id="diag" role="status"></p>
+  <div class="acoes"><button type="button" class="bt" id="abre-ver" aria-expanded="false" aria-controls="ver">Ver preço do meu conserto</button>
+  <div id="ver" hidden>
+   <div class="escolha"><label class="t" for="v-marca">Marca</label><input id="v-marca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-marca" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Toque ou digite"><div class="janela" id="j-marca" role="listbox" aria-label="Marcas" hidden></div></div>
+   <div class="escolha"><label class="t" for="v-modelo">Modelo</label><input id="v-modelo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-modelo" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Ex.: A15, iPhone 13, G54"><div class="janela" id="j-modelo" role="listbox" aria-label="Modelos" hidden></div></div>
+   <div class="escolha"><label class="t" for="v-quando">Para quando você precisa? (opcional)</label><select id="v-quando"><option value="">Escolha</option></select></div>
+   <div id="v-preco" aria-live="polite" hidden></div>
+   <p id="v-nao" role="status" hidden><span id="v-nao-txt"></span> <a id="v-zap" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</p>
+  </div>
+  <a class="bt bt2" data-zap target="_blank" rel="noopener" href="https://wa.me/5511967892909">Chamar no WhatsApp</a><a class="bt bt2" href="#pedido" data-modo="age">Agendar horário</a></div>
+
+ </div>
 </div></div>
 
 <section id="sinais"><div class="w sinais">
