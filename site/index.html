@@ -153,6 +153,35 @@ legend,label.t{font-weight:650;padding:0;margin-bottom:9px;display:block}
 .estado.aberto::before{background:#12925a}
 footer{background:var(--noite);color:#d4e0f0;padding-block:32px}
 footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
+#link-conta{line-height:1.25;text-align:right}
+#ver{flex-basis:100%;min-width:0;margin-block:6px}
+.hero .txt .t-def{margin:0 0 9px;font-weight:650;font-size:1.0625rem}
+#ver .pecas{margin-bottom:14px}
+.janela [role=option]{display:flex;justify-content:space-between;gap:12px}
+.janela small{font-size:.875rem;color:var(--suave);white-space:nowrap}
+.janela [role=option]:hover small,.janela [aria-selected=true] small{color:#fff}
+.linha .op button small{display:none;font-size:.8125rem;color:var(--suave)}
+.linha .op button:hover small{color:#fff}
+.tem-tela .linha .op button small{display:block}
+#v-preco .telas{display:grid;gap:8px;margin-top:12px}
+#v-preco .telas label{display:flex;gap:10px;align-items:center;padding:12px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--borda);cursor:pointer}
+#v-preco .telas label:has(:checked){box-shadow:inset 0 0 0 2px var(--link);background:#152a52}
+#v-preco .telas input{width:20px;height:20px;margin:0;accent-color:var(--cobalto)}
+#v-preco .v-consulta{display:inline-block;color:var(--link);padding:4px 0}
+#v-preco .bt2{margin-top:8px}
+.loja iframe{display:block;width:100%;height:260px;border:0;border-radius:6px;margin-top:18px;background:var(--campo)}
+.escolha{position:relative;margin-bottom:14px}
+.escolha input{width:100%;border:1.5px solid var(--borda);border-radius:7px;background:var(--campo);padding:13px}
+.janela{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:4px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--painel);border-radius:7px;box-shadow:inset 0 0 0 1px var(--borda),0 12px 28px #0009;padding:6px}
+.janela [role=option]{padding:11px 12px;border-radius:5px;cursor:pointer}
+.janela [role=option]:hover,.janela [aria-selected=true]{background:var(--cobalto);color:#fff}
+.janela .grupo{padding:8px 12px 2px;font-size:.875rem;color:var(--suave)}
+#v-preco{background:var(--painel);box-shadow:inset 0 0 0 1px var(--fio);border-radius:6px;padding:16px;margin-bottom:14px}
+#v-preco p{margin-top:10px}
+#v-preco b{display:block}
+#v-preco strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+#v-preco .bt{width:100%;margin-top:14px}
+footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
 @media(max-width:860px){
  header nav{display:none}
  .grade,.loja,.sinais dl{grid-template-columns:minmax(0,1fr)}
@@ -168,7 +197,8 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
  .hero .w{grid-template-columns:minmax(0,1fr)}
  .hero svg.fone{max-height:380px}
 }
-@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:14px}#link-conta{font-size:.9375rem;max-width:7.5em}.marca{white-space:nowrap}header .bt{padding-inline:14px}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(max-width:359px){header .w{gap:10px;padding-inline:14px}.marca{font-size:1.1rem}header .bt{padding-inline:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -176,7 +206,7 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
 <header><div class="w">
  <a class="marca" href="#topo">Polibit Cell</a>
  <nav aria-label="Principal"><a href="#sinais">Consertos</a><a href="#aparelhos">Aparelhos</a><a href="#pedido" data-modo="orc">Orçamento</a><a href="#loja">Onde fica</a></nav>
- <a id="link-conta" href="entrar.html" hidden>Entrar</a>
+ <a id="link-conta" href="entrar.html" hidden>Acompanhar conserto</a>
  <a class="bt" href="#pedido" data-modo="age">Agendar</a>
 </div></header>
 
@@ -191,7 +221,16 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
    <button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button>
   </div>
   <p id="diag" role="status"></p>
-  <div class="acoes"><a class="bt" href="#pedido" data-modo="orc">Pedir orçamento</a><a class="bt bt2" href="#pedido" data-modo="age">Agendar horário</a></div>
+  <div class="acoes"><button type="button" class="bt" id="abre-ver" aria-expanded="false" aria-controls="ver">Ver preço do meu conserto</button>
+  <div id="ver" hidden>
+   <div class="escolha"><label class="t" for="v-marca">Marca</label><input id="v-marca" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-marca" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Toque ou digite"><div class="janela" id="j-marca" role="listbox" aria-label="Marcas" hidden></div></div>
+   <div class="escolha"><label class="t" for="v-modelo">Modelo</label><input id="v-modelo" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="j-modelo" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="Ex.: A15, iPhone 13, G54"><div class="janela" id="j-modelo" role="listbox" aria-label="Modelos" hidden></div></div>
+   <p class="t-def" id="v-def">Qual é o defeito?</p>
+   <div class="pecas" role="group" aria-labelledby="v-def"><button type="button" data-p="Tela" aria-pressed="false">Tela</button><button type="button" data-p="Bateria" aria-pressed="false">Bateria</button><button type="button" data-p="Conector de carga" aria-pressed="false">Conector de carga</button></div>
+   <div id="v-preco" aria-live="polite" hidden></div>
+   <p id="v-nao" role="status" hidden><span id="v-nao-txt"></span> <a id="v-zap" target="_blank" rel="noopener">Pergunte no WhatsApp</a>.</p>
+  </div>
+  <a class="bt bt2" data-zap target="_blank" rel="noopener" href="https://wa.me/5511967892909">Chamar no WhatsApp</a><a class="bt bt2" href="#pedido" data-modo="age">Agendar horário</a></div>
  </div>
  <svg class="fone" viewBox="0 0 620 600" aria-hidden="true">
   <defs>
@@ -265,20 +304,20 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
     <fieldset><legend>Dia</legend><div class="op" id="dias"></div><p class="erro" id="e-dia" role="alert"></p></fieldset>
     <fieldset><legend>Horário</legend><div class="op" id="horas"></div><p class="erro" id="e-hora" role="alert"></p></fieldset>
    </div>
-   <fieldset id="prazo"><legend>Para quando você precisa?</legend><div class="op">
+   <fieldset id="prazo"><legend>Para quando você precisa? (opcional)</legend><div class="op">
      <label><input type="radio" name="quando" value="Hoje"><span>Hoje</span></label>
      <label><input type="radio" name="quando" value="Amanhã"><span>Amanhã</span></label>
      <label><input type="radio" name="quando" value="Em até 7 dias"><span>Em até 7 dias</span></label>
      <label><input type="radio" name="quando" value="Em até 15 dias"><span>Em até 15 dias</span></label>
      <label><input type="radio" name="quando" value="Só pesquisando"><span>Só pesquisando</span></label>
-    </div><p class="erro" id="e-quando" role="alert"></p></fieldset>
-   <label class="caixa" id="cx-prio"><input type="checkbox" id="prio"><span><b>Quero prioridade</b><strong id="v-prio"></strong><small>A gente para o que está fazendo e atende você primeiro.</small></span></label>
+    </div></fieldset>
+   <label class="caixa" id="cx-prio"><input type="checkbox" id="prio"><span><b>Quero prioridade</b><small>Seu aparelho passa na frente da fila. <strong id="v-prio"></strong></small></span></label>
    <div class="campo"><label class="t" for="nome">Seu nome</label><input id="nome" maxlength="60" autocomplete="name"><p class="erro" id="e-nome" role="alert"></p></div>
    <div class="campo"><label class="t" for="obs">O que aconteceu? (opcional)</label><textarea id="obs" rows="3" maxlength="400" placeholder="Ex.: caiu no chão e o toque parou"></textarea></div>
   </div>
   <aside class="resumo" aria-label="Resumo do pedido">
    <h3 id="r-tit">Seu orçamento</h3><dl id="r"></dl>
-   <div id="preco" role="status" hidden><p id="p-val"></p><div id="p-op" role="radiogroup" aria-label="Escolha a tela"></div><p id="p-obs"></p></div>
+   <div id="preco" role="status" hidden><p id="p-val"></p><div id="p-op" role="radiogroup" aria-label="Escolha a tela"></div><p id="p-obs"></p><a class="bt" id="p-zap" target="_blank" rel="noopener" hidden>Consultar preço no WhatsApp</a></div>
    <button class="bt" id="env">Enviar pelo WhatsApp</button>
    <div id="pronto" role="status" hidden><p>Pedido montado. Se o WhatsApp não abriu, use o botão abaixo.</p><a class="bt" id="zap" target="_blank" rel="noopener">Abrir WhatsApp</a></div>
    <small id="r-nota"></small>
@@ -290,13 +329,14 @@ footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-betwee
  <div><h2>Traga seu celular até a loja</h2>
   <address>Rua Expedito de Oliveira Santos, 1381<br>Parque Santo Antônio, São Paulo, SP<br>CEP 05821-050</address>
   <a class="bt" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Polibit+Cell+Rua+Expedito+de+Oliveira+Santos+1381+S%C3%A3o+Paulo">Ver no mapa</a>
+  <iframe title="Mapa com o endereço da loja" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=Rua+Expedito+de+Oliveira+Santos+1381+S%C3%A3o+Paulo+05821-050&output=embed"></iframe>
  </div>
  <div><p class="estado" id="estado"></p>
   <table><tbody><tr><th scope="row">Segunda a sexta</th><td>8h às 18h</td></tr><tr><th scope="row">Sábado e domingo</th><td>Fechado</td></tr><tr><th scope="row">Telefone</th><td><a href="tel:+5511967892909">(11) 96789-2909</a></td></tr><tr><th scope="row">Pagamento</th><td>Cartão de débito e crédito</td></tr></tbody></table>
  </div>
 </div></section>
 </main>
-<footer><div class="w"><span>Polibit Cell, assistência técnica</span><a href="mailto:polibitassistenciatecnica@gmail.com">polibitassistenciatecnica@gmail.com</a><a href="privacidade.html">Aviso de privacidade</a></div></footer>
+<footer><div class="w"><a class="bt" data-zap target="_blank" rel="noopener" href="https://wa.me/5511967892909">Chamar no WhatsApp</a><span>Polibit Cell, assistência técnica</span><a href="mailto:polibitassistenciatecnica@gmail.com">polibitassistenciatecnica@gmail.com</a><a href="privacidade.html">Aviso de privacidade</a></div></footer>
 
 <script>
 // ===== Dados da loja: altere aqui =====
@@ -357,8 +397,8 @@ function montaHoras(){
  $('#horas').innerHTML=h;
 }
 // null: sem modelo digitado; {}: modelo sem preço
-function registro(){
- const mm=$('#marca').value.startsWith('Apple')?'Apple':$('#marca').value,q=norm($('#modelo').value);
+function registro(marcaDe=$('#marca').value,modeloDe=$('#modelo').value){
+ const mm=marcaDe.startsWith('Apple')?'Apple':marcaDe,q=norm(modeloDe);
  if(!q)return null;
  if(Date.now()-Date.parse(PRECOS.atualizado)>PRECO_VALE_DIAS*864e5)return {};
  const t=PRECOS.precos[mm]||{},todos=Object.values(APARELHOS[mm]||{}).join(',').split(',');
@@ -367,7 +407,20 @@ function registro(){
  const k=Object.keys(t).find(x=>igual(x,q))||(todos.some(x=>igual(x,q)||igual('Galaxy '+x,q))?null:Object.keys(t).find(x=>igual(x,q+'5g')));
  return k?t[k]:{};
 }
-function precoTela(){const r=registro(),p=pecas();if(!r||(p.length&&!p.includes('Tela')))return null;const o={};for(const k of ['boa','top'])if(r[k])o[k]=r[k];return r.boa||r.top?o:0}
+// busca pelo começo do nome, ignorando espaços e maiúsculas
+function comeca(nome,q,marcaDe){
+ const curto=norm(nome.replace(/^(Galaxy|iPhone|Moto|Redmi|Poco|Xiaomi) /,''));
+ return !q||curto.startsWith(q)||(q.length>1&&(norm(nome).startsWith(q)||norm(marcaDe+nome).startsWith(q)));
+}
+// texto curto de preço para as listas; guardado para não refazer a conta a cada letra
+const cachePreco=new Map();
+function precoCurto(marcaDe,nome,soConector,soBateria){
+ const chave=[PRECOS.atualizado,marcaDe,nome].join('|');
+ if(!cachePreco.has(chave))cachePreco.set(chave,registro(marcaDe,nome));
+ const r=cachePreco.get(chave),v=soBateria?0:soConector?r.conector:r.boa||r.top;
+ return v?(soConector?'conector ':'tela ')+reais(v):'consultar';
+}
+function precoTela(){const r=registro(),p=pecas();if(!r||!p.includes('Tela'))return null;const o={};for(const k of ['boa','top'])if(r[k])o[k]=r[k];return r.boa||r.top?o:0}
 function precoConector(){const r=registro();return !r||!pecas().includes('Conector de carga')?null:r.conector||0}
 const reais=v=>'R$\u00a0'+v.toLocaleString('pt-BR');
 const OPCAO={boa:['Tela boa','Resolve o problema e cabe no bolso.'],top:['Tela top','A nossa melhor em imagem, brilho e toque.']};
@@ -377,6 +430,8 @@ function escolhida(){const v=precoTela();return v?val('opcao')||(v.boa&&v.top?''
 function mostraPreco(){
  const v=precoFinal(),c=precoConector(),bat=pecas().includes('Bateria')&&!!$('#modelo').value.trim(),pr=comPrioridade(),ver=JSON.stringify(v)+$('#modelo').value,obs=[];
  $('#preco').hidden=v===null&&c===null&&!bat;if($('#preco').hidden)return;
+ const semValor=!v&&!c&&!!$('#modelo').value.trim();$('#p-zap').hidden=!semValor;
+ if(semValor)$('#p-zap').href='https://wa.me/'+LOJA.whatsapp+'?text='+encodeURIComponent(['Olá! Quero saber o preço do conserto.',pecas().length&&'Defeito: '+pecas().join(', '),'Aparelho: '+[$('#marca').value,$('#modelo').value.trim()].filter(Boolean).join(' ')].filter(Boolean).join('\n'));
  $('#p-val').textContent=v?'Sua tela nova a partir de '+reais(v.boa||v.top):c?'Conector novo a partir de '+reais(c+(pr?TAXA_PRIORIDADE:0)):'Peça o valor '+(v===0?'da sua tela':c===0?'do conector':'da sua bateria');
  if(ver!==precoVisto){
   precoVisto=ver;const antes=val('opcao');
@@ -403,7 +458,7 @@ const comPrioridade=()=>$('#prio').checked&&!$('#cx-prio').hidden;
 function linhas(){
  const l=[['Conserto',pecas().join(', ')],['Aparelho',[$('#marca').value,$('#modelo').value.trim()].filter(Boolean).join(' ')]];
  if(modo==='age')l.push(['Dia',val('dia')&&fmt(val('dia'))],['Horário',val('hora')]);
- else l.push(['Para quando',val('quando')]);
+ else if(val('quando'))l.push(['Para quando',val('quando')]);
  if(comPrioridade())l.push(['Prioridade','Sim, + '+reais(TAXA_PRIORIDADE)]);
  l.push(['Nome',$('#nome').value.trim()]);return l;
 }
@@ -418,6 +473,8 @@ function pinta(){
  const dl=$('#r');dl.textContent='';
  linhas().forEach(([k,v])=>{const d=document.createElement('div'),t=document.createElement('dt'),x=document.createElement('dd');t.textContent=k;x.textContent=v||'A preencher';d.append(t,x);dl.append(d)});
  mostraPreco();$('#pronto').hidden=true;$('#env').hidden=false;
+ document.body.classList.toggle('tem-tela',p.includes('Tela'));
+ document.dispatchEvent(new Event('pinta'));
 }
 function trocaModo(m){
  modo=m;const a=m==='age';
@@ -435,7 +492,7 @@ $('#t-orc').onclick=()=>trocaModo('orc');$('#t-age').onclick=()=>trocaModo('age'
 $('#form').addEventListener('input',e=>{if(e.target.name==='dia')montaHoras();const k=e.target.name||e.target.id;const er=$('#e-'+k);if(er)er.textContent='';pinta()});
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
- const f={peca:!pecas().length&&'Escolha pelo menos uma opção.',marca:!$('#marca').value&&'Escolha a marca.',modelo:!$('#modelo').value.trim()&&'Escreva o modelo. Se não souber, escreva "não sei".',quando:modo==='orc'&&!val('quando')&&'Escolha uma opção.',dia:modo==='age'&&!val('dia')&&'Escolha o dia.',hora:modo==='age'&&!val('hora')&&'Escolha o horário.',nome:!$('#nome').value.trim()&&'Escreva seu nome.'};
+ const f={peca:!pecas().length&&'Escolha pelo menos uma opção.',marca:!$('#marca').value&&'Escolha a marca.',modelo:/^(n[ãa]o\s*sei)?$/i.test($('#modelo').value.trim())&&'Escreva o modelo do aparelho.',dia:modo==='age'&&!val('dia')&&'Escolha o dia.',hora:modo==='age'&&!val('hora')&&'Escolha o horário.',nome:!$('#nome').value.trim()&&'Escreva seu nome.'};
  let ruim='';for(const k in f){$('#e-'+k).textContent=f[k]||'';if(f[k]&&!ruim)ruim=k}
  if(ruim){($('#'+ruim)||$(`input[name=${ruim}]`))?.focus();return}
  const o=$('#obs').value.trim();
@@ -450,11 +507,11 @@ function catalogo(){
  $$('#marcas button').forEach(b=>b.setAttribute('aria-pressed',!q&&b.textContent===mk));
  for(const m in APARELHOS){if(!q&&m!==mk)continue;
   for(const l in APARELHOS[m]){
-   const ms=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>!q||norm(m+x).includes(q));
+   const ms=APARELHOS[m][l].split(',').map(x=>m==='Samsung'?'Galaxy '+x:x).filter(x=>comeca(x,q,m));
    if(!ms.length)continue;n+=ms.length;
-   const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;o.className='op';t.textContent=l;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
-   ms.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.replace(/^Galaxy /,'');b.setAttribute('aria-label','Pedir orçamento: '+m+' '+x);
-    b.onclick=()=>{$('#marca').value=m==='Apple'?'Apple (iPhone)':m;$('#modelo').value=x;$('#e-marca').textContent=$('#e-modelo').textContent='';pinta();$('#pedido').scrollIntoView()};o.append(b)});
+   const d=document.createElement('details'),h=document.createElement('summary'),t=document.createElement('h3'),c=document.createElement('span'),o=document.createElement('div');d.className='linha';d.open=!!q;if(!q)d.name='linha';o.className='op';t.textContent=l;c.textContent=ms.length+(ms.length===1?' modelo':' modelos');h.append(t,c);
+   ms.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x.replace(/^Galaxy /,'');const pc=document.createElement('small');pc.textContent=precoCurto(m,x);b.append(pc);b.setAttribute('aria-label','Pedir orçamento: '+m+' '+x);
+    b.onclick=()=>{$('#marca').value=m==='Apple'?'Apple (iPhone)':m;$('#modelo').value=x;$('#e-marca').textContent=$('#e-modelo').textContent='';$('#busca').value='';catalogo();pinta();$('#pedido').scrollIntoView()};o.append(b)});
    d.append(h,o);L.append(d)}}
  $('#conta').textContent=n?n+(n===1?' modelo. ':' modelos. ')+(q?'Toque no seu para pedir orçamento.':'Toque na linha para ver os aparelhos.'):'Esse modelo não está na lista. Escreva o nome dele no pedido de orçamento, logo abaixo.';
 }
@@ -462,8 +519,9 @@ $('#marcas').innerHTML=Object.keys(APARELHOS).map(m=>`<button type="button">${m}
 $$('#marcas button').forEach(b=>b.onclick=()=>{mk=b.textContent;$('#busca').value='';catalogo()});
 $('#busca').addEventListener('input',catalogo);
 $('#v-prio').textContent='+ '+reais(TAXA_PRIORIDADE);catalogo();montaDias();trocaModo('orc');
-if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;mostraPreco()}}).catch(()=>{});
+if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;catalogo();pinta()}}).catch(()=>{});
 </script>
+<script src="busca.js"></script>
 <script src="config.js"></script>
 <script src="index-conta.js"></script>
 </body>

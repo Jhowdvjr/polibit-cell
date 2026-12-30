@@ -8,6 +8,7 @@ if (!ligado) return mostra(h('h1', {}, 'Em breve'), h('p', {}, 'A área de acess
 const senhaNova = (nome = 'senha') => entrada(nome, { type: 'password', required: true, minlength: 8, autocomplete: 'new-password' });
 const email = () => entrada('email', { type: 'email', required: true, maxlength: 254, autocomplete: 'email' });
 const troca = (texto, f) => h('p', {}, h('button', { type: 'button', class: 'bt bt2', onclick: f }, texto));
+const discreto = (texto, f) => h('button', { type: 'button', class: 'link', onclick: f }, texto);
 
 function login() {
   mostra(h('h1', {}, 'Entrar'),
@@ -20,7 +21,8 @@ function login() {
     campo('E-mail', email()),
     campo('Senha', entrada('senha', { type: 'password', required: true, autocomplete: 'current-password' })),
     h('p', {}, h('button', { class: 'bt' }, 'Entrar'))),
-    troca('Criar conta', cadastro), troca('Esqueci a senha', esqueci));
+    h('p', { class: 'links' }, discreto('Criar conta', cadastro), discreto('Esqueci a senha', esqueci)),
+    h('p', { class: 'links' }, h('a', { href: 'index.html' }, 'Voltar ao site')));
 }
 
 function cadastro() {
