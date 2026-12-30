@@ -171,9 +171,8 @@ legend,label.t{font-weight:650;padding:0;margin-bottom:9px;display:block}
 footer{background:var(--noite);color:#d4e0f0;padding-block:32px}
 footer .w{display:flex;flex-wrap:wrap;gap:12px 30px;justify-content:space-between}
 footer a{overflow-wrap:anywhere;min-width:0}
-#link-conta{padding:10px 0}
 #link-conta,.marca,header nav a{white-space:nowrap}
-@media(min-width:861px) and (max-width:1023px){header .w{gap:14px}header nav{gap:13px}#link-conta,header nav a{font-size:.9375rem}}
+@media(min-width:861px) and (max-width:1023px){header .w{gap:14px}header nav{gap:13px}header nav a{font-size:.9375rem}}
 #ver{flex-basis:100%;min-width:0;margin-block:6px}
 
 
@@ -222,8 +221,8 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
  .peca text{font-size:38px}
  .hero svg.fone{max-height:200px}.hero .w{gap:16px;padding-block:24px}.hero #diag{margin:10px 0 14px;min-height:1.6em}
 }
-@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:8px;padding-inline:10px}.marca{font-size:min(.95rem,4.2vw);gap:6px}#link-conta{font-size:min(.72rem,3.2vw)}header .bt{padding-inline:9px;font-size:min(.875rem,3.9vw)}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
-@media(max-width:359px){header .w{gap:6px;padding-inline:8px}.marca{font-size:min(.82rem,4.1vw);gap:4px}.marca svg{width:34px;height:34px;margin-inline:-6px}#link-conta{font-size:min(.66rem,3.3vw)}header .bt{padding-inline:7px;font-size:min(.75rem,3.75vw)}}
+@media(max-width:480px){.dois{grid-template-columns:1fr;gap:0}.modo,.marcas{display:flex;width:100%;flex-wrap:nowrap}.modo button,.marcas button{flex:1;padding:13px 6px}header .w{gap:8px;padding-inline:10px}.marca{font-size:min(.95rem,4.2vw);gap:6px}header .bt{padding-inline:9px;font-size:min(.875rem,3.9vw)}.hero .acoes .bt{flex:1 0 auto;padding-inline:8px}.pecas button{font-size:1rem;padding-inline:12px}}
+@media(max-width:359px){header .w{gap:6px;padding-inline:8px}.marca{font-size:min(.82rem,4.1vw);gap:4px}.marca svg{width:34px;height:34px;margin-inline:-6px}header .bt{padding-inline:7px;font-size:min(.75rem,3.75vw)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -237,8 +236,7 @@ footer .bt{flex-basis:100%;max-width:320px;margin:0 auto 12px}
 </svg>
 <span>Polibit Cell<small>Assistência técnica</small></span></a>
  <nav aria-label="Principal"><a href="#sinais">Consertos</a><a href="#aparelhos">Aparelhos</a><a href="#pedido" data-modo="orc">Orçamento</a><a href="#loja">Onde fica</a></nav>
- <a id="link-conta" href="entrar.html" hidden>Acompanhar conserto</a>
- <a class="bt" href="#pedido" data-modo="age">Agendar</a>
+ <a class="bt" id="link-conta" href="entrar.html" hidden>Acompanhar</a>
 </div></header>
 
 <main id="topo">
