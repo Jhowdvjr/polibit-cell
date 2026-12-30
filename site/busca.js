@@ -140,13 +140,14 @@ function desenhaPreco() {
   const resto = telas ? linhas.filter(([titulo]) => titulo !== OPCAO.boa[0] && titulo !== OPCAO.top[0]) : linhas;
   caixa.replaceChildren(elemento('h3', nomeAparelho(modelo.marca, modelo.nome)),
     ...(telas ? [escolhaTela()] : []), ...resto.map(paragrafo),
-    ...(linhas.length ? [] : [elemento('p', modelo.naoSei ? 'Sem o modelo não dá para mostrar o preço. Toque em Continuar e envie o pedido.' : 'Marque o defeito acima para ver o preço.')]), pedir, agendar);
+    ...(linhas.length ? [] : [elemento('p', modelo.naoSei ? 'Sem o modelo não dá para mostrar o preço. Toque em Continuar e envie o pedido.' : 'Marque o defeito acima para ver o preço.')]), cxQuando, Object.assign(elemento('p', 'Garantia de 90 dias'), { className: 'garantia' }), pedir, agendar);
 }
 
 function mostraBusca() {
   const texto = cModelo.value.trim(), p = pecas(), quando = val('quando');
   cQuando.value = quando; // o mesmo prazo do formulário lá de baixo
-  if (modelo) desenhaPreco(); else desenhado = '';
+  // o campo do prazo fica dentro do quadro, depois do valor; sem quadro, volta para o lugar
+  if (modelo) desenhaPreco(); else { desenhado = ''; $('#v-preco').after(cxQuando); }
   $('#v-preco').hidden = !modelo;
   $('.hero .acoes [data-modo=age]').hidden = !!modelo; // o cartão já mostra "Agendar horário"
   // modelo escolhido no topo: "Encontre seu aparelho" e o link dela no menu saem
@@ -391,7 +392,7 @@ fModelo.addEventListener('change', () => {
 });
 
 // prazo opcional: as opções são as mesmas do formulário, e a escolha vale para os dois
-const cQuando = $('#v-quando');
+const cQuando = $('#v-quando'), cxQuando = cQuando.parentElement;
 $$('input[name=quando]').forEach((i) => cQuando.add(new Option(i.value, i.value)));
 cQuando.addEventListener('change', () => {
   $$('input[name=quando]').forEach((i) => { i.checked = i.value === cQuando.value; });
