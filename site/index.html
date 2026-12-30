@@ -179,8 +179,8 @@ footer a{overflow-wrap:anywhere;min-width:0}
 .selo-g svg{width:22px;height:22px;flex:none}
 /* 20px em cima e embaixo nos três lugares; as margens descontam o espaço que os vizinhos já têm */
 .hero .selo-g{margin:4px auto 20px}
-#v-preco .selo-g{margin:20px auto 6px}
-.resumo .selo-g{margin:20px auto 8px}
+#v-preco .selo-g{width:100%;box-sizing:border-box;justify-content:center;padding-inline:12px;margin:20px 0 6px}
+.resumo .selo-g{width:100%;box-sizing:border-box;justify-content:center;padding-inline:12px;margin:20px 0 8px}
 @media(min-width:861px){.hero .selo-g{margin-top:-8px}}
 @media(min-width:600px) and (max-width:860px){.hero .selo-g{margin-top:2px}}
 #ver{flex-basis:100%;min-width:0;margin-block:6px}
@@ -640,9 +640,10 @@ $('#v-prio').textContent='+ '+reais(TAXA_PRIORIDADE);catalogo();montaDias();troc
 if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;catalogo();pinta()}}).catch(()=>{});
 // topo: "Acompanhar conserto" se couber em uma linha; senão, só "Acompanhar" (mede, porque a letra do celular varia)
 function ajustaTopo(){const w=$('header .w');w.classList.remove('curto');if(innerWidth<360||w.scrollWidth>w.clientWidth)w.classList.add('curto')}
-// selo de cima: centralizado sobre o botão do WhatsApp (botões lado a lado ou um embaixo do outro)
-function alinhaSelo(){const s=$('.hero .selo-g'),z=$('.hero .acoes [data-zap]');s.style.marginLeft='';const a=s.getBoundingClientRect(),b=z.getBoundingClientRect();s.style.marginLeft=Math.max(0,b.left+b.width/2-a.width/2-s.parentElement.getBoundingClientRect().left)+'px'}
-addEventListener('load',alinhaSelo);addEventListener('resize',alinhaSelo);document.fonts?.ready.then(alinhaSelo);
+// selo de cima: borda esquerda junto da do botão do WhatsApp (botões lado a lado ou um embaixo do outro)
+function alinhaSelo(){const s=$('.hero .selo-g'),z=$('.hero .acoes [data-zap]');s.style.marginLeft='';const b=z.getBoundingClientRect();s.style.marginLeft=(b.left-s.parentElement.getBoundingClientRect().left)+'px'}
+// abrir o "Ver preço" muda os botões de linha: realinha sempre que o bloco mudar de tamanho
+addEventListener('load',alinhaSelo);addEventListener('resize',alinhaSelo);document.fonts?.ready.then(alinhaSelo);new ResizeObserver(alinhaSelo).observe($('.hero .acoes'));
 addEventListener('load',ajustaTopo);addEventListener('resize',ajustaTopo);document.fonts?.ready.then(ajustaTopo);
 </script>
 <script src="busca.js"></script>
