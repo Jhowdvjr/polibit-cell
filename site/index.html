@@ -215,6 +215,7 @@ footer a{overflow-wrap:anywhere;min-width:0}
 .campo .escolha{margin-bottom:0}
 .escolha input,.escolha select{width:100%;border:1.5px solid var(--borda);border-radius:7px;background:var(--campo);padding:13px}
 .janela{position:absolute;z-index:4;left:0;right:0;top:100%;margin-top:4px;max-height:264px;overflow-y:auto;overscroll-behavior:contain;background:var(--painel);border-radius:7px;box-shadow:inset 0 0 0 1px var(--borda),0 12px 28px #0009;padding:6px}
+@media(pointer:coarse){.janela{max-height:min(264px,30vh);max-height:min(264px,30svh)}}
 .janela [role=option]{padding:11px 12px;border-radius:5px;cursor:pointer}
 .janela [role=option]:hover,.janela [aria-selected=true]{background:var(--cobalto);color:#fff}
 .janela .naosei{color:var(--link);font-weight:650}

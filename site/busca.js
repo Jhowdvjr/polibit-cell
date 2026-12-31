@@ -260,13 +260,17 @@ function janelinha(campo, janela, opcoes, aoFocar, aoDigitar, noEnter = () => 0)
     else if (e.offsetTop + e.offsetHeight > janela.scrollTop + janela.clientHeight) janela.scrollTop = e.offsetTop + e.offsetHeight - janela.clientHeight;
     campo.setAttribute('aria-activedescendant', itens[ativo].id);
   };
+  // no celular o teclado cobre a parte de baixo da tela: o campo sobe para a lista aparecer acima dele
+  const sobe = () => { if (matchMedia('(pointer:coarse)').matches) campo.parentElement.scrollIntoView({ block: 'start' }); };
   janela.addEventListener('mousedown', (e) => e.preventDefault()); // o toque na lista não tira o foco do campo
   campo.addEventListener('focus', () => {
     campo.select();
     abre(aoFocar());
   });
-  campo.addEventListener('click', () => { if (janela.hidden) abre(aoFocar()); });
+  // só no clique, com o toque terminado: rolar já no foco faz o toque cair fora do campo e fechar a lista
+  campo.addEventListener('click', () => { if (janela.hidden) abre(aoFocar()); sobe(); });
   campo.addEventListener('input', () => {
+    sobe();
     aoDigitar();
     abre(campo.value);
     // nome completo e sem outra versão: escolhe e fecha sozinha
