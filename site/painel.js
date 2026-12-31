@@ -16,8 +16,38 @@ const numero = (v) => (v === '' || v === undefined ? null : Number(v));
 const botao = (texto, props = {}) => h('button', { class: 'bt', ...props }, texto);
 const voltar = (f) => h('p', {}, botao('Voltar', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, f) }));
 const semAviso = 'Não anote a senha de desbloqueio do celular.';
+const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+const encerrada = (o) => ['entregue', 'cancelado'].includes(o.status);
+const TIPOS = ['Tela', 'Bateria', 'Conector de carga', 'Mais de um', 'Outro'];
+// garantia de 90 dias, contados da primeira entrega; reabrir a ordem não renova
+const GARANTIA_DIAS = 90;
+function garantia(o) {
+  if (!o.primeira_entrega_em || o.status === 'cancelado') return '';
+  const fim = new Date(new Date(o.primeira_entrega_em).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) + 'T12:00Z');
+  fim.setUTCDate(fim.getUTCDate() + GARANTIA_DIAS);
+  const dia = fim.toISOString().slice(0, 10);
+  return dia < hojeSP() ? `Garantia vencida em ${data(dia)}.` : `Garantia até ${data(dia)}.`;
+}
 
-const abas = [['Ordens', listaOrdens], balcao && ['Clientes', listaClientes], gestao && ['Relatórios', relatorios], eu.cargo === 'administrador' && ['Funcionários', funcionarios]].filter(Boolean);
+// ===== Listas em páginas =====
+const POR_PAGINA = 20;
+async function pagina(consulta, estado) {
+  const pede = () => consulta().range(estado.pag * POR_PAGINA, (estado.pag + 1) * POR_PAGINA - 1);
+  let r = await pede();
+  // a página deixou de existir (a lista encolheu): volta para a primeira
+  if (estado.pag && (r.error?.code === 'PGRST103' || r.data?.length === 0)) { estado.pag = 0; r = await pede(); }
+  return { linhas: await ok(r), total: r.count };
+}
+function paginas(estado, total, recarrega) {
+  const ultima = Math.max(Math.ceil(total / POR_PAGINA), 1) - 1;
+  const vai = (texto, n) => botao(texto, { type: 'button', class: 'bt bt2', onclick: (ev) => tenta(ev.target, async () => { estado.pag = n; await recarrega(); }) });
+  return ultima > 0 && h('p', { class: 'paginas' },
+    estado.pag > 0 && vai('Anterior', estado.pag - 1),
+    h('span', { class: 'suave' }, `Página ${estado.pag + 1} de ${ultima + 1} (${total})`),
+    estado.pag < ultima && vai('Próxima', estado.pag + 1));
+}
+
+const abas = [['Início', inicio], ['Ordens', listaOrdens], balcao && ['Clientes', listaClientes], gestao && ['Relatórios', relatorios], eu.cargo === 'administrador' && ['Funcionários', funcionarios]].filter(Boolean);
 const miolo = h('div');
 const barra = h('nav', { class: 'abas', role: 'tablist' }, abas.map(([nome, f], i) =>
   botao(nome, {
@@ -26,57 +56,116 @@ const barra = h('nav', { class: 'abas', role: 'tablist' }, abas.map(([nome, f], 
   })));
 $('#tela').replaceChildren(barra, miolo);
 const mostra = (...el) => miolo.replaceChildren(...el.filter(Boolean));
+const marcaAba = (nome) => [...barra.children].forEach((b) => b.setAttribute('aria-selected', String(b.textContent === nome)));
+
+// ===== Início =====
+async function inicio() {
+  const resumo = await ok(sb.rpc('resumo_ordens'));
+  const de = (status) => Number(resumo.find((r) => r.status === status)?.total ?? 0);
+  const soma = (c) => resumo.reduce((t, r) => t + Number(r[c]), 0);
+  const conta = (rotulo, n, status, classe = '') => h('button', {
+    type: 'button', class: 'conta ' + (n ? classe : ''),
+    onclick: () => tenta(null, async () => { Object.assign(filtros, { busca: '', tecnico: '', status, pag: 0 }); await listaOrdens(); }),
+  }, h('strong', {}, String(n)), ' ', h('span', {}, rotulo));
+  marcaAba('Início');
+  mostra(h('h1', {}, 'Início'),
+    h('div', { class: 'contas' }, conta('Atrasadas', soma('atrasadas'), 'atrasadas', 'atrasada'), conta('Vencem hoje', soma('vencem_hoje'), 'hoje', 'hoje')),
+    h('h2', {}, 'Ordens por status'),
+    h('div', { class: 'contas' }, Object.entries(STATUS).map(([k, v]) => conta(v, de(k), k))));
+}
 
 // ===== Ordens =====
-const filtros = { cliente: '', tecnico: '', status: '' };
+const filtros = { busca: '', tecnico: '', status: '', pag: 0 };
 
 async function equipeTecnica() {
   return balcao ? ok(sb.rpc('tecnicos')) : [];
 }
 
-async function buscaOrdens(id) {
-  let q = sb.from('ordens').select(
-    `*, aparelhos(marca, modelo)${balcao ? ', clientes!inner(nome, telefone)' : ''}${gestao ? ', ordem_custos(custo_peca)' : ''}`
-  ).order('numero', { ascending: false }).limit(200);
-  if (id) q = q.eq('id', id);
-  else {
-    if (filtros.status) q = q.eq('status', filtros.status);
-    if (filtros.tecnico === 'nenhum') q = q.is('tecnico_id', null);
-    else if (filtros.tecnico) q = q.eq('tecnico_id', filtros.tecnico);
-    if (balcao && filtros.cliente) q = q.ilike('clientes.nome', `%${filtros.cliente}%`);
-  }
-  let ordens = await ok(q);
-  if (!balcao) {
-    const contatos = await ok(sb.rpc('contatos_das_minhas_ordens'));
-    ordens = ordens.map((o) => ({ ...o, clientes: contatos.find((c) => c.ordem_id === o.id) }));
-    if (!id && filtros.cliente) ordens = ordens.filter((o) => o.clientes?.nome.toLowerCase().includes(filtros.cliente.toLowerCase()));
-  }
-  return ordens;
+const colunasOrdem = `*, aparelhos(marca, modelo)${balcao ? ', clientes(nome, telefone)' : ''}${gestao ? ', ordem_custos(custo_peca)' : ''}`;
+
+// o técnico não lê a tabela de clientes: nome e telefone vêm de uma função própria
+async function comContatos(ordens) {
+  if (balcao) return ordens;
+  const contatos = await ok(sb.rpc('contatos_das_minhas_ordens'));
+  return ordens.map((o) => ({ ...o, clientes: contatos.find((c) => c.ordem_id === o.id) }));
 }
 
+function consultaOrdens() {
+  let q = sb.rpc('buscar_ordens', { busca: filtros.busca }, { count: 'exact' }).select(colunasOrdem).order('numero', { ascending: false });
+  if (['atrasadas', 'hoje'].includes(filtros.status)) {
+    q = q.not('status', 'in', '(entregue,cancelado,pronto)');
+    q = filtros.status === 'hoje' ? q.eq('prazo', hojeSP()) : q.lt('prazo', hojeSP());
+  } else if (filtros.status && filtros.status !== 'todas') q = q.eq('status', filtros.status);
+  // sem busca, as encerradas ficam escondidas; quem busca quer achar também as antigas
+  else if (!filtros.status && !filtros.busca) q = q.not('status', 'in', '(entregue,cancelado)');
+  if (filtros.tecnico === 'nenhum') q = q.is('tecnico_id', null);
+  else if (filtros.tecnico) q = q.eq('tecnico_id', filtros.tecnico);
+  return q;
+}
+
+// pronto não conta como atrasado: o conserto foi feito, falta o cliente buscar
+const situacaoPrazo = (o) => (!o.prazo || encerrada(o) || o.status === 'pronto' ? '' : o.prazo < hojeSP() ? 'atrasada' : o.prazo === hojeSP() ? 'hoje' : '');
+const selos = (o) => [
+  h('span', { class: 'selo' }, STATUS[o.status]),
+  situacaoPrazo(o) === 'atrasada' && h('span', { class: 'selo perigo' }, 'Atrasada'),
+  situacaoPrazo(o) === 'hoje' && h('span', { class: 'selo hoje' }, 'Vence hoje'),
+  balcao && o.status === 'entregue' && o.valor === null && h('span', { class: 'selo aviso' }, 'Entregue sem valor'),
+].filter(Boolean).flatMap((e) => [e, ' ']);
+
 async function listaOrdens() {
-  const [ordens, tecs] = await Promise.all([buscaOrdens(), equipeTecnica()]);
+  const [{ linhas, total }, tecs] = await Promise.all([pagina(consultaOrdens, filtros), equipeTecnica()]);
+  const ordens = await comContatos(linhas);
   const ativo = (id) => tecs.find((t) => t.id === id)?.ativo;
-  const semTecnico = (o) => balcao && !['entregue', 'cancelado'].includes(o.status) && !ativo(o.tecnico_id);
+  const semTecnico = (o) => balcao && !encerrada(o) && !ativo(o.tecnico_id);
+  marcaAba('Ordens');
   mostra(
     h('h1', {}, 'Ordens de serviço'),
-    balcao && h('p', {}, botao('Nova ordem', { type: 'button', onclick: () => tenta(null, novaOrdem) })),
-    form(async (d) => { Object.assign(filtros, { tecnico: '' }, d); await listaOrdens(); },
+    balcao && h('p', {}, botao('Novo atendimento', { type: 'button', onclick: () => tenta(null, novoAtendimento) })),
+    form(async (d) => { Object.assign(filtros, { tecnico: '' }, d, { busca: d.busca.trim(), pag: 0 }); await listaOrdens(); },
       h('div', { class: 'grade' },
-        campo('Cliente', entrada('cliente', { value: filtros.cliente, type: 'search' })),
+        campo('Número, nome ou telefone', entrada('busca', { value: filtros.busca, type: 'search' })),
         balcao && campo('Técnico', escolha('tecnico', { '': 'Todos', nenhum: 'Sem técnico', ...opcoes(tecs, (t) => t.nome) }, filtros.tecnico)),
-        campo('Status', escolha('status', { '': 'Todos', ...STATUS }, filtros.status))),
+        campo('Status', escolha('status', { '': 'Em andamento', atrasadas: 'Atrasadas', hoje: 'Vencem hoje', todas: 'Todas', ...STATUS }, filtros.status))),
       h('p', {}, botao('Filtrar', { class: 'bt bt2' }))),
-    ...(ordens.length ? ordens.map((o) => h('article', { class: 'cartao' + (semTecnico(o) ? ' alerta' : '') },
+    ...(ordens.length ? ordens.map((o) => h('article', { class: ['cartao', semTecnico(o) && 'alerta', situacaoPrazo(o)].filter(Boolean).join(' ') },
       h('h3', {}, `Ordem ${o.numero}: ${o.clientes?.nome ?? ''}`),
-      h('p', {}, h('span', { class: 'selo' }, STATUS[o.status]), ' ', semTecnico(o) && h('span', { class: 'selo aviso' }, 'Sem técnico')),
+      h('p', {}, selos(o), semTecnico(o) && h('span', { class: 'selo aviso' }, 'Sem técnico')),
       h('p', {}, `${o.aparelhos?.marca} ${o.aparelhos?.modelo}: ${o.defeito}`),
-      h('p', { class: 'suave' }, `Valor: ${dinheiro(o.valor)}. Prazo: ${data(o.prazo)}.`),
+      h('p', { class: 'suave' }, `Valor: ${dinheiro(o.valor)}. Prazo: ${data(o.prazo)}. ${garantia(o)}`),
       botao('Abrir', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => abreOrdem(o.id)) })))
-      : [h('p', { class: 'suave' }, 'Nenhuma ordem encontrada.')]));
+      : [h('p', { class: 'suave' }, 'Nenhuma ordem encontrada.')]),
+    paginas(filtros, total, listaOrdens));
+}
+
+// ===== Aviso por WhatsApp: só abre a conversa com o texto pronto; quem envia é a pessoa =====
+function numeroWhats(telefone) {
+  const n = String(telefone ?? '').replace(/\D/g, '').replace(/^0+/, '');
+  if (n.length === 10 || n.length === 11) return '55' + n;
+  return (n.length === 12 || n.length === 13) && n.startsWith('55') ? n : '';
+}
+function mensagem(o) {
+  const valor = o.valor === null ? '' : dinheiro(o.valor);
+  const texto = {
+    recebido: 'recebemos seu aparelho.',
+    em_analise: 'seu aparelho está em análise.',
+    aguardando_aprovacao: valor ? `o conserto fica em ${valor}. Podemos fazer?` : 'precisamos da sua aprovação para fazer o conserto.',
+    aguardando_peca: 'estamos aguardando a peça chegar.',
+    em_conserto: 'seu aparelho está em conserto.',
+    pronto: 'seu aparelho está pronto para retirada.' + (valor ? ` Valor: ${valor}.` : ''),
+    entregue: 'obrigado pela preferência! Qualquer dúvida, é só chamar.',
+    cancelado: 'a ordem foi cancelada. Qualquer dúvida, é só chamar.',
+  }[o.status];
+  return `Olá, ${o.clientes.nome.split(' ')[0]}! Aqui é da Polibit Cell. Sobre a ordem ${o.numero} (${o.aparelhos.marca} ${o.aparelhos.modelo}): ${texto}`;
+}
+function avisarWhats(o) {
+  const n = numeroWhats(o.clientes?.telefone);
+  if (!n) return h('p', { class: 'suave' }, 'Para avisar no WhatsApp, cadastre o telefone com DDD.');
+  return h('p', {}, h('a', { class: 'bt bt2', href: `https://wa.me/${n}?text=${encodeURIComponent(mensagem(o))}`, target: '_blank', rel: 'noopener' }, 'Avisar no WhatsApp'));
 }
 
 const camposOrdem = (o, tecs) => [
+  // obrigatório só na ordem nova: as antigas podem ficar sem tipo
+  campo('Tipo de defeito', escolha('tipo_defeito', { '': o.id ? 'Não informado' : 'Escolha', ...Object.fromEntries(TIPOS.map((t) => [t, t])) }, o.tipo_defeito, { required: !o.id })),
   campo('Defeito', h('textarea', { name: 'defeito', required: true, maxlength: 500, rows: 3, value: o.defeito ?? '' })),
   h('div', { class: 'grade' },
     campo('Valor do conserto (R$)', entrada('valor', { type: 'number', min: 0, step: '0.01', value: o.valor })),
@@ -85,45 +174,115 @@ const camposOrdem = (o, tecs) => [
     o.id && campo('Status', escolha('status', STATUS, o.status)),
     gestao && campo('Custo da peça (R$)', entrada('custo', { type: 'number', min: 0, step: '0.01', value: o.ordem_custos?.custo_peca }))),
 ];
-const dadosOrdem = (d) => ({ defeito: d.defeito.trim(), valor: numero(d.valor), prazo: d.prazo || null, tecnico_id: d.tecnico_id || null });
-async function gravaCusto(id, d) {
-  if (gestao && d.custo !== '') await ok(sb.from('ordem_custos').upsert({ ordem_id: id, custo_peca: Number(d.custo) }));
+const dadosOrdem = (d) => ({ defeito: d.defeito.trim(), tipo_defeito: d.tipo_defeito || null, valor: numero(d.valor), prazo: d.prazo || null, tecnico_id: d.tecnico_id || null });
+// campo deixado em branco apaga o custo que já existia
+async function gravaCusto(id, d, antes) {
+  if (!gestao) return;
+  if (d.custo !== '') await ok(sb.from('ordem_custos').upsert({ ordem_id: id, custo_peca: Number(d.custo) }));
+  else if (antes) await ok(sb.from('ordem_custos').delete().eq('ordem_id', id));
 }
 
-async function novaOrdem() {
-  const [clientes, tecs] = await Promise.all([ok(sb.from('clientes').select('id, nome, telefone, aparelhos(id, marca, modelo)').order('nome')), equipeTecnica()]);
-  if (!clientes.some((c) => c.aparelhos.length)) return mostra(voltar(listaOrdens), h('p', {}, 'Cadastre primeiro um cliente e o aparelho na aba Clientes.'));
-  const itens = clientes.flatMap((c) => c.aparelhos.map((a) => [`${c.id} ${a.id}`, `${c.nome} (${c.telefone}): ${a.marca} ${a.modelo}`]));
-  mostra(voltar(listaOrdens), h('h1', {}, 'Nova ordem'),
+async function novoAtendimento() {
+  const tecs = await equipeTecnica();
+  let achados = [], pedido = 0, espera;
+  const quem = escolha('cliente_id', { '': 'Cliente novo' }, '');
+  const qual = escolha('aparelho_id', { '': 'Aparelho novo' }, '');
+  const dica = h('p', { class: 'suave' }, 'Antes de cadastrar, busque: o cliente pode já existir.');
+  // fieldset desligado não é validado nem enviado
+  const clienteNovo = h('fieldset', {}, h('div', { class: 'grade' },
+    campo('Nome', entrada('nome', { required: true, maxlength: 80 })),
+    campo('Telefone com DDD', entrada('telefone', { type: 'tel', required: true, maxlength: 20 })),
+    campo('E-mail (opcional)', entrada('email', { type: 'email', maxlength: 254 }))));
+  const aparelhoNovo = h('fieldset', {}, h('div', { class: 'grade' },
+    campo('Marca', escolha('marca', Object.fromEntries(MARCAS.map((m) => [m, m])), MARCAS[0])),
+    campo('Modelo', entrada('modelo', { required: true, maxlength: 60 }))));
+  const liga = (el, sim) => { el.hidden = el.disabled = !sim; };
+  const lista = (sel, pares, valor) => { sel.replaceChildren(...pares.map(([v, t]) => h('option', { value: v }, t))); sel.value = valor; };
+  const mudaAparelho = () => liga(aparelhoNovo, !qual.value);
+  const mudaCliente = () => {
+    const aparelhos = achados.find((c) => c.id === quem.value)?.aparelhos ?? [];
+    liga(clienteNovo, !quem.value);
+    lista(qual, [['', 'Aparelho novo'], ...aparelhos.map((a) => [a.id, `${a.marca} ${a.modelo}`])], aparelhos[0]?.id ?? '');
+    mudaAparelho();
+  };
+  quem.addEventListener('change', mudaCliente);
+  qual.addEventListener('change', mudaAparelho);
+  const procura = async (texto) => {
+    const vez = ++pedido;
+    const r = texto ? await ok(sb.rpc('buscar_clientes', { busca: texto }).select('id, nome, telefone, aparelhos(id, marca, modelo)').order('nome').limit(20)) : [];
+    if (vez !== pedido) return; // chegou depois de uma busca mais nova
+    const antes = quem.value;
+    achados = [...achados.filter((c) => c.id === antes && !r.some((x) => x.id === antes)), ...r];
+    lista(quem, [['', 'Cliente novo'], ...achados.map((c) => [c.id, `${c.nome} (${c.telefone})`])], antes);
+    dica.textContent = !texto ? 'Antes de cadastrar, busque: o cliente pode já existir.' : r.length ? `${r.length} encontrado(s). Escolha em "Cliente".` : 'Ninguém encontrado: preencha como cliente novo.';
+  };
+  mudaCliente();
+
+  mostra(voltar(listaOrdens), h('h1', {}, 'Novo atendimento'),
     form(async (d) => {
-      const [cliente_id, aparelho_id] = d.quem.split(' ');
-      const [o] = await ok(sb.from('ordens').insert({ cliente_id, aparelho_id, ...dadosOrdem(d) }).select('id, numero'));
-      await gravaCusto(o.id, d);
-      await abreOrdem(o.id);
-      avisa(`Ordem ${o.numero} aberta.`);
+      const r = await ok(sb.rpc('novo_atendimento', { dados: d }));
+      // a ordem já está gravada: falha no convite só vira aviso
+      let convite = '';
+      if (!d.cliente_id && d.email?.trim()) {
+        convite = await chama({ acao: 'convidar_cliente', id: r.cliente_id }).then(() => ' Convite enviado por e-mail.', (e) => ` O convite não foi enviado (${e.message}); reenvie na aba Clientes.`);
+      }
+      await abreOrdem(r.id);
+      avisa(`Ordem ${r.numero} aberta.` + convite);
     },
-    campo('Cliente e aparelho', escolha('quem', { '': 'Escolha', ...Object.fromEntries(itens) }, '', { required: true })),
-    camposOrdem({}, tecs),
+    h('h2', {}, 'Cliente'),
+    campo('Buscar cliente por nome ou telefone', entrada('procura', {
+      type: 'search', autocomplete: 'off',
+      oninput: (ev) => { clearTimeout(espera); const texto = ev.target.value.trim(); espera = setTimeout(() => procura(texto).catch((e) => avisa(e.message, true)), 300); },
+      onkeydown: (ev) => { if (ev.key === 'Enter') ev.preventDefault(); },
+    })),
+    dica, campo('Cliente', quem), clienteNovo,
+    h('h2', {}, 'Aparelho'), campo('Aparelho', qual), aparelhoNovo,
+    h('h2', {}, 'Ordem'), camposOrdem({}, tecs),
     h('p', { class: 'suave' }, semAviso),
     h('p', {}, botao('Abrir ordem'))));
+}
+
+// ===== Comprovante de entrada: sem custo, observações internas nem nome do técnico =====
+function comprovante(o) {
+  const linha = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
+  mostra(h('p', { class: 'nao-imprime' },
+      botao('Voltar', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => abreOrdem(o.id)) }), ' ',
+      botao('Imprimir', { type: 'button', onclick: () => window.print() })),
+    h('article', { class: 'comprovante' },
+      h('h1', {}, 'Polibit Cell'),
+      h('p', {}, 'Rua Expedito de Oliveira Santos, 1381, Parque Santo Antônio, São Paulo, SP. Telefone (11) 96789-2909.'),
+      h('h2', {}, `Comprovante de entrada: ordem ${o.numero}`),
+      h('dl', {},
+        linha('Entrada', quando(o.criado_em)),
+        linha('Cliente', o.clientes?.nome),
+        linha('Telefone', o.clientes?.telefone),
+        linha('Aparelho', `${o.aparelhos?.marca} ${o.aparelhos?.modelo}`),
+        linha('Defeito informado', o.defeito),
+        linha('Valor do conserto', dinheiro(o.valor)),
+        linha('Prazo', data(o.prazo))),
+      h('p', {}, 'Garantia de 90 dias, contados da entrega.'),
+      h('p', { class: 'assinatura' }, 'Assinatura do cliente'),
+      h('p', { class: 'assinatura' }, 'Assinatura da loja')));
 }
 
 const NOMES_CAMPO = { status: 'Status', valor: 'Valor', prazo: 'Prazo', defeito: 'Defeito', tecnico: 'Técnico', custo_peca: 'Custo da peça' };
 
 async function abreOrdem(id) {
-  const [[o], tecs, notas, historico] = await Promise.all([
-    buscaOrdens(id), equipeTecnica(),
+  const [ordens, tecs, notas, historico] = await Promise.all([
+    ok(sb.from('ordens').select(colunasOrdem).eq('id', id)).then(comContatos), equipeTecnica(),
     ok(sb.from('ordem_notas').select('*').eq('ordem_id', id).order('id')),
     ok(sb.from('ordem_historico').select('*').eq('ordem_id', id).order('id', { ascending: false })),
   ]);
+  const [o] = ordens;
   if (!o) return listaOrdens();
   const texto = (c, v) => (v === null ? 'vazio' : c === 'status' ? STATUS[v] : c === 'prazo' ? data(v) : ['valor', 'custo_peca'].includes(c) ? dinheiro(v) : v);
   const resumo = `${o.clientes?.nome}, ${o.clientes?.telefone}. ${o.aparelhos?.marca} ${o.aparelhos?.modelo}.`;
 
   const edicao = balcao
     ? form(async (d) => {
+        if (d.status === 'entregue' && d.valor === '' && !confirm('Entregar sem valor? Essa ordem não entra no faturamento.')) return;
         await ok(sb.from('ordens').update({ ...dadosOrdem(d), status: d.status }).eq('id', id));
-        await gravaCusto(id, d);
+        await gravaCusto(id, d, o.ordem_custos);
         await abreOrdem(id);
         avisa('Ordem salva.');
       }, camposOrdem(o, tecs), h('p', {}, botao('Salvar')))
@@ -140,7 +299,9 @@ async function abreOrdem(id) {
             campo('Status', escolha('status', Object.fromEntries(Object.entries(STATUS).filter(([k]) => !['recebido', 'entregue', 'cancelado'].includes(k))), o.status, { required: true })),
             h('p', {}, botao('Atualizar status'))));
 
-  mostra(voltar(listaOrdens), h('h1', {}, `Ordem ${o.numero}`), h('p', {}, resumo), edicao,
+  mostra(voltar(listaOrdens), h('h1', {}, `Ordem ${o.numero}`), h('p', {}, resumo), h('p', {}, selos(o)), garantia(o) && h('p', {}, h('strong', {}, garantia(o))),
+    balcao && h('p', {}, botao('Comprovante de entrada', { type: 'button', class: 'bt bt2', onclick: () => comprovante(o) })),
+    balcao && avisarWhats(o), edicao,
     h('h2', {}, 'Observações internas'),
     h('ul', { class: 'lista' }, notas.map((n) => h('li', {}, h('span', {}, n.texto), h('span', { class: 'suave' }, `${n.autor_nome}, ${quando(n.criado_em)}`)))),
     form(async (d) => {
@@ -157,19 +318,19 @@ async function abreOrdem(id) {
 }
 
 // ===== Clientes =====
-let buscaCliente = '';
+const filtrosClientes = { busca: '', pag: 0 };
 async function listaClientes() {
-  let q = sb.from('clientes').select('*').order('nome').limit(100);
-  if (buscaCliente) q = q.ilike('nome', `%${buscaCliente}%`);
-  const clientes = await ok(q);
+  const { linhas, total } = await pagina(() => sb.rpc('buscar_clientes', { busca: filtrosClientes.busca }, { count: 'exact' }).select('*').order('nome').order('id'), filtrosClientes);
   mostra(h('h1', {}, 'Clientes'),
     h('p', {}, botao('Novo cliente', { type: 'button', onclick: () => tenta(null, () => editaCliente({})) })),
-    form(async (d) => { buscaCliente = d.nome.trim(); await listaClientes(); },
-      campo('Buscar por nome', entrada('nome', { type: 'search', value: buscaCliente })),
+    form(async (d) => { Object.assign(filtrosClientes, { busca: d.busca.trim(), pag: 0 }); await listaClientes(); },
+      campo('Buscar por nome ou telefone', entrada('busca', { type: 'search', value: filtrosClientes.busca })),
       h('p', {}, botao('Buscar', { class: 'bt bt2' }))),
-    h('ul', { class: 'lista' }, clientes.map((c) => h('li', {},
+    linhas.length ? h('ul', { class: 'lista' }, linhas.map((c) => h('li', {},
       h('span', {}, c.nome, ' ', h('span', { class: 'suave' }, c.telefone)),
-      botao('Abrir', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => editaCliente(c)) })))));
+      botao('Abrir', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => editaCliente(c)) }))))
+      : h('p', { class: 'suave' }, 'Nenhum cliente encontrado.'),
+    paginas(filtrosClientes, total, listaClientes));
 }
 
 async function editaCliente(c) {
@@ -210,37 +371,84 @@ async function editaCliente(c) {
       onclick: (ev) => tenta(ev.target, async () => { await chama({ acao: 'convidar_cliente', id: c.id }); avisa('Convite enviado.'); }),
     })),
     c.id && h('h2', {}, 'Aparelhos'),
-    c.id && h('ul', { class: 'lista' }, aparelhos.map((a) => h('li', {}, h('span', {}, `${a.marca} ${a.modelo}`)))),
+    c.id && h('ul', { class: 'lista' }, aparelhos.map((a) => h('li', {},
+      h('span', {}, `${a.marca} ${a.modelo}`),
+      botao('Editar', { type: 'button', class: 'bt bt2', 'aria-label': `Editar ${a.marca} ${a.modelo}`, onclick: () => tenta(null, () => editaAparelho(c, a)) }),
+      botao('Remover', {
+        type: 'button', class: 'bt bt2', 'aria-label': `Remover ${a.marca} ${a.modelo}`,
+        onclick: (ev) => confirm(`Remover o aparelho ${a.marca} ${a.modelo}?`) && tenta(ev.target, async () => {
+          await ok(sb.from('aparelhos').delete().eq('id', a.id)); // o banco recusa se estiver em uma ordem
+          await editaCliente(c);
+          avisa('Aparelho removido.');
+        }),
+      })))),
     c.id && form(async (d) => {
       await ok(sb.from('aparelhos').insert({ cliente_id: c.id, marca: d.marca, modelo: d.modelo.trim() }));
       await editaCliente(c);
     },
-    h('div', { class: 'grade' },
-      campo('Marca', escolha('marca', Object.fromEntries(MARCAS.map((m) => [m, m])), MARCAS[0])),
-      campo('Modelo', entrada('modelo', { required: true, maxlength: 60 }))),
+    camposAparelho({}),
     h('p', {}, botao('Adicionar aparelho'))));
+}
+
+const camposAparelho = (a) => h('div', { class: 'grade' },
+  campo('Marca', escolha('marca', Object.fromEntries(MARCAS.map((m) => [m, m])), a.marca ?? MARCAS[0])),
+  campo('Modelo', entrada('modelo', { required: true, maxlength: 60, value: a.modelo })));
+
+function editaAparelho(c, a) {
+  mostra(h('p', {}, botao('Voltar', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => editaCliente(c)) })),
+    h('h1', {}, 'Editar aparelho'),
+    h('p', { class: 'suave' }, 'A correção vale também para as ordens já abertas com este aparelho. Se for outro celular, adicione um novo.'),
+    form(async (d) => {
+      await ok(sb.from('aparelhos').update({ marca: d.marca, modelo: d.modelo.trim() }).eq('id', a.id));
+      await editaCliente(c);
+      avisa('Aparelho salvo.');
+    }, camposAparelho(a), h('p', {}, botao('Salvar aparelho'))));
 }
 
 // ===== Relatórios =====
 async function relatorios() {
-  const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  const hoje = hojeSP();
   const saida = h('div');
   const gera = async (d) => {
-    const [r] = await ok(sb.rpc('relatorio', { inicio: d.inicio, fim: d.fim }));
+    const periodo = { inicio: d.inicio, fim: d.fim };
+    const [[r], grupos] = await Promise.all([ok(sb.rpc('relatorio', periodo)), ok(sb.rpc('relatorio_detalhado', periodo))]);
+    const tabela = (titulo, grupo) => [h('h2', {}, titulo), h('ul', { class: 'lista' }, grupos.filter((g) => g.grupo === grupo).map((g) => h('li', {},
+      h('span', {}, g.nome, ' ', h('span', { class: 'suave' }, `${g.entregues} entregue(s)` + (Number(g.sem_custo) ? `, ${g.sem_custo} sem custo` : ''))),
+      h('span', {}, `Faturamento ${dinheiro(g.faturamento)}, margem ${dinheiro(g.margem)}`))))];
     saida.replaceChildren(h('ul', { class: 'lista' }, [
-      ['Ordens abertas', r.abertas], ['Ordens entregues', r.entregues], ['Faturamento', dinheiro(r.faturamento)],
-      ['Custo de peças', dinheiro(r.custo)], ['Lucro', dinheiro(r.lucro)],
+      ['Ordens recebidas', r.abertas], ['Ordens entregues', r.entregues], ['Faturamento', dinheiro(r.faturamento)],
+      ['Custo de peças', dinheiro(r.custo)], ['Margem sobre peças', dinheiro(r.lucro)],
     ].map(([k, v]) => h('li', {}, h('span', {}, k), h('strong', {}, String(v))))),
-    r.sem_custo > 0 && h('p', { class: 'selo aviso' }, `${r.sem_custo} entregue(s) sem custo informado: o lucro está maior que o real.`) || '');
+    r.sem_custo > 0 && h('p', { class: 'selo aviso' }, `${r.sem_custo} entregue(s) sem custo informado: a margem está maior que a real.`) || '',
+    ...(grupos.length ? [...tabela('Por técnico', 'tecnico'), ...tabela('Por tipo de defeito', 'defeito'),
+      h('p', {}, botao('Exportar CSV', { type: 'button', class: 'bt bt2', onclick: () => baixaCSV(periodo, grupos) }))]
+      : [h('p', { class: 'suave' }, 'Nenhuma entrega no período.')]));
   };
-  const inicio = hoje.slice(0, 8) + '01';
+  const primeiro = hoje.slice(0, 8) + '01';
   mostra(h('h1', {}, 'Relatórios'),
     form(gera, h('div', { class: 'grade' },
-      campo('De', entrada('inicio', { type: 'date', required: true, value: inicio })),
+      campo('De', entrada('inicio', { type: 'date', required: true, value: primeiro })),
       campo('Até', entrada('fim', { type: 'date', required: true, value: hoje }))),
       h('p', {}, botao('Gerar'))),
     saida);
-  await gera({ inicio, fim: hoje });
+  await gera({ inicio: primeiro, fim: hoje });
+}
+
+// separador ";" e vírgula decimal: abre direto no Excel em português
+function celula(v) {
+  let t = String(v);
+  if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // texto digitado não pode virar fórmula na planilha
+  return `"${t.replaceAll('"', '""')}"`;
+}
+function baixaCSV({ inicio, fim }, grupos) {
+  const reais = (v) => `"${Number(v).toFixed(2).replace('.', ',')}"`; // número: pode ser negativo
+  const linhas = [['De', 'Até', 'Agrupado por', 'Nome', 'Ordens entregues', 'Faturamento', 'Custo de peças', 'Margem sobre peças', 'Sem custo informado'].map(celula),
+    ...grupos.map((g) => [celula(inicio), celula(fim), celula(g.grupo === 'tecnico' ? 'Técnico' : 'Tipo de defeito'), celula(g.nome),
+      g.entregues, reais(g.faturamento), reais(g.custo), reais(g.margem), g.sem_custo])];
+  // o BOM faz o Excel ler os acentos
+  const url = URL.createObjectURL(new Blob(['\uFEFF' + linhas.map((l) => l.join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  h('a', { href: url, download: `relatorio-${inicio}-a-${fim}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ===== Funcionários (só administrador) =====
@@ -286,8 +494,27 @@ async function funcionarios() {
       campo('Nome', entrada('nome', { required: true, maxlength: 80 })),
       campo('E-mail', entrada('email', { type: 'email', required: true, maxlength: 254 })),
       campo('Cargo', escolha('cargo', cargos, 'atendente'))),
-    h('p', {}, botao('Enviar convite'))));
+    h('p', {}, botao('Enviar convite'))),
+    h('h2', {}, 'Promover cliente com conta'),
+    form(async (d) => {
+      const email = d.email.trim().toLowerCase();
+      // procura pelo e-mail da conta, não pelo do cadastro, que o balcão pode editar
+      const [p] = await ok(sb.from('perfis').select('id, nome, cargo').eq('email', email));
+      if (!p) throw new Error('Não há conta com esse e-mail. Use Convidar funcionário.');
+      if (p.cargo !== 'cliente') throw new Error('Essa pessoa já é da equipe. Troque o cargo na lista.');
+      // a ligação com o cadastro de cliente só existe depois do e-mail confirmado
+      const [c] = await ok(sb.from('clientes').select('id').eq('usuario_id', p.id));
+      if (!c) throw new Error('Essa conta ainda não confirmou o e-mail.');
+      if (!confirm(`Dar o cargo de ${cargos[d.cargo]} para ${p.nome || email} (${email})?`)) return;
+      await chama({ acao: 'cargo', id: p.id, cargo: d.cargo });
+      await funcionarios();
+      avisa((p.nome || email) + ' agora faz parte da equipe.');
+    },
+    h('div', { class: 'grade' },
+      campo('E-mail da conta', entrada('email', { type: 'email', required: true, maxlength: 254 })),
+      campo('Cargo', escolha('cargo', cargos, 'atendente'))),
+    h('p', {}, botao('Promover'))));
 }
 
-await listaOrdens();
+await inicio();
 })().catch((e) => P.avisa(e.message, true));

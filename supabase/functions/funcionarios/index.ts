@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
     if (error) {
       const jaExiste = error.code === 'email_exists';
       return resposta(400, {
-        erro: jaExiste ? 'Esse e-mail já tem conta. Se for da equipe, troque o cargo na lista.' : 'Convite não enviado: ' + error.message,
+        erro: jaExiste ? 'Esse e-mail já tem conta. Se for da equipe, troque o cargo na lista; se for cliente, use Promover cliente.' : 'Convite não enviado: ' + error.message,
       });
     }
     const { error: falha } = await admin.from('perfis').update({ cargo: pedido.cargo, nome }).eq('id', data.user.id);

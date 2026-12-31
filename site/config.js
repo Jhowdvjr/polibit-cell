@@ -6,4 +6,5 @@
 window.POLIBIT_BANCO = {
   url: 'https://qdkulvceioaojqcxzmxs.supabase.co',   // ex.: https://abcdefgh.supabase.co
   chave: 'sb_publishable_vehEk1oggH34js5HFMAiCg_4yByFzmt', // ex.: sb_publishable_...
+  captcha: '', // chave do SITE do Cloudflare Turnstile (pública). Vazio: sem verificação. Veja supabase/LIGAR.md.
 };

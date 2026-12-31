@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '17 9 * * *' # todo dia por volta de 6h17 em São Paulo
   workflow_dispatch:
+    inputs:
+      aprovar:
+        description: 'Publicar preços que esperam conferência: "tudo", ou marcas e modelos separados por vírgula'
+        required: false
 permissions:
   contents: write
 jobs:
@@ -15,9 +19,16 @@ jobs:
         with:
           node-version: 22
       - run: node robo/atualizar-precos.mjs
+        id: precos
+        env:
+          APROVAR: ${{ inputs.aprovar }}
       - run: |
           git config user.name "robo-precos"
           git config user.email "robo-precos@users.noreply.github.com"
-          git add site/precos.json
+          git add site/precos.json robo/conferencia.json
           git commit -m "Atualiza preços" || exit 0
           git push
+      - if: steps.precos.outputs.novos != '0'
+        run: |
+          echo "::error::Há preços novos esperando conferência. Veja o resumo desta execução."
+          exit 1

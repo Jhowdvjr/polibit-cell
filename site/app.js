@@ -43,6 +43,7 @@ function avisa(texto, erro) {
 }
 
 const ERROS = [
+  [/captcha/i, 'A verificação de segurança falhou. Tente de novo.'],
   [/invalid login/i, 'E-mail ou senha incorretos.'],
   [/email not confirmed/i, 'Confirme seu e-mail antes de entrar.'],
   [/banned/i, 'Este acesso foi desativado.'],

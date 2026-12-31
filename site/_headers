@@ -1,0 +1,9 @@
+# Cloudflare Pages aplica estes cabeçalhos a todas as páginas.
+# Ao usar um endereço externo novo (script, fonte, imagem, API), libere-o aqui, senão o navegador bloqueia.
+# O endereço do Supabase tem de ser o mesmo do config.js.
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/ https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/; font-src https://cdn.jsdelivr.net/npm/; img-src 'self' data:; connect-src 'self' https://qdkulvceioaojqcxzmxs.supabase.co; frame-src https://www.google.com https://challenges.cloudflare.com; base-uri 'none'; form-action 'self'; object-src 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()

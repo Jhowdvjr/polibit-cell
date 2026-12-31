@@ -49,3 +49,27 @@ details summary{cursor:pointer;font-weight:650}
 details[open] summary{margin-bottom:14px}
 .lista select{border:1.5px solid var(--borda);border-radius:7px;background:var(--campo);padding:9px}
 .lista+h2,form+h2{margin-top:28px}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.cartao.hoje{border-color:var(--luz);box-shadow:inset 4px 0 0 var(--luz)}
+.cartao.atrasada{border-color:var(--erro);box-shadow:inset 4px 0 0 var(--erro)}
+.selo.hoje{background:#0c4a63;color:#d5f4ff}
+.selo.perigo{background:#5c1f28;color:#ffc5ca}
+.paginas{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.contas{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-bottom:28px}
+.conta{display:grid;text-align:left;background:var(--nevoa);border:1px solid var(--fio);border-radius:6px;padding:14px 16px}
+.conta:hover{background:var(--campo)}
+.conta strong{font-size:1.9rem;line-height:1.2}
+.conta.hoje{border-color:var(--luz);box-shadow:inset 4px 0 0 var(--luz)}
+.conta.atrasada{border-color:var(--erro);box-shadow:inset 4px 0 0 var(--erro)}
+.comprovante{background:#fff;color:#000;border-radius:6px;padding:24px;overflow-wrap:anywhere}
+.comprovante h1{font-size:1.5rem}.comprovante h2{font-size:1.15rem}
+.comprovante dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 16px}
+.comprovante dt{font-weight:700}.comprovante dd{margin:0;white-space:pre-wrap}
+.comprovante .assinatura{border-top:1px solid #000;margin-top:48px;padding-top:4px;max-width:320px}
+@media print{
+ :root{color-scheme:light}
+ body{background:#fff;color:#000;font-size:11pt}
+ header,footer,.abas,#msg,.nao-imprime{display:none!important}
+ main{padding:0}
+ .comprovante{padding:0}
+}

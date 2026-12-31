@@ -8,6 +8,8 @@ Em [supabase.com](https://supabase.com), **New project**, região **South Americ
 ## 2. Criar as tabelas
 **SQL Editor > New query**, cole o conteúdo inteiro de `supabase/banco.sql` e clique em **Run**. Rode uma vez só.
 
+Depois rode, do mesmo jeito, cada arquivo `supabase/migracao-*.sql`, em ordem de número. Quem já tem o banco ligado roda só as migrações, **antes** de publicar o site novo.
+
 ## 3. Configurar o login
 **Authentication**:
 - **Sign In / Providers > Email**: deixe **Confirm email ligado** (obrigatório: é o que impede alguém de ver ordens de outra pessoa) e senha mínima de **8** caracteres.
@@ -39,6 +41,14 @@ where email = 'seu-email@exemplo.com';
 
 A resposta deve indicar **1 row** (ou "Success" com uma linha alterada). Saia e entre de novo no site: abrirá o painel.
 Os próximos funcionários você convida pela aba **Funcionários**.
+
+## Verificação contra robôs (CAPTCHA), opcional
+Faça **nesta ordem**, para ninguém ficar sem conseguir entrar:
+1. Em [dash.cloudflare.com](https://dash.cloudflare.com), **Turnstile > Add widget**, com o domínio do site. Guarde a **Site Key** e a **Secret Key**.
+2. Coloque a **Site Key** em `captcha`, no `site/config.js`, e acrescente ao `site/privacidade.html` que a tela de acesso usa o Cloudflare Turnstile. Publique o site e confira se a verificação aparece.
+3. Só então, no Supabase, **Authentication > Attack Protection**, ligue o CAPTCHA, escolha Turnstile e cole a **Secret Key**. Ela não vai para o site nem para o Git.
+
+Para desligar, faça o contrário: primeiro no Supabase, depois no site.
 
 ## Bom saber
 - No plano gratuito, o Supabase pode pausar um projeto sem uso por cerca de uma semana. Reative pelo painel.

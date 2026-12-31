@@ -1,8 +1,8 @@
-// Testa o banco.sql em um Postgres local descartável (PGlite), sem tocar no Supabase.
+// Testa o banco.sql e as migrações em um Postgres local descartável (PGlite), sem tocar no Supabase.
 // Uso, a partir de uma pasta qualquer fora do projeto:
 //   npm install @electric-sql/pglite
 //   PGLITE=<pasta>/node_modules/@electric-sql/pglite/dist/index.js node supabase/teste-banco.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 const { PGlite } = await import(process.env.PGLITE ? pathToFileURL(process.env.PGLITE).href : '@electric-sql/pglite');
 const db = new PGlite();
@@ -16,7 +16,10 @@ await db.exec(`
  grant usage on schema auth, public to anon, authenticated, service_role;
  grant execute on function auth.uid() to anon, authenticated, service_role;
 `);
-await db.exec(readFileSync(new URL('banco.sql', import.meta.url), 'utf8'));
+const sql = (nome) => readFileSync(new URL(nome, import.meta.url), 'utf8');
+await db.exec(sql('banco.sql'));
+const migracoes = readdirSync(new URL('.', import.meta.url)).filter((f) => /^migracao-.*\.sql$/.test(f)).sort();
+for (const m of migracoes.filter((f) => f < 'migracao-03')) await db.exec(sql(m));
 
 let falhas = 0;
 const confere = (nome, ok) => { console.log((ok ? 'ok    ' : 'FALHOU ') + nome); if (!ok) falhas++; };
@@ -118,6 +121,131 @@ await db.exec('set role service_role');
 confere('servidor troca o cargo', (await db.query(`update public.perfis set cargo='gerente' where id=$1 returning id`, [tec2])).rows.length === 1);
 await erro('servidor não remove o último administrador', () => db.query(`update public.perfis set ativo=false where id=$1`, [admin]));
 await db.exec('reset role');
+
+// ===== migração 1 =====
+const entrega = async () => (await dono('select entregue_em::text as e from ordens where id=$1', [os1.id]))[0].e;
+await dono(`update ordens set status='entregue' where id=$1`, [os2.id]);
+const antes = await entrega();
+await como(atendente, `update ordens set entregue_em='2000-01-01' where id=$1`, [os1.id]);
+await como(atendente, `update ordens set entregue_em=null, valor=400 where id=$1`, [os1.id]);
+confere('data de entrega não muda em ordem entregue', !!antes && (await entrega()) === antes);
+await como(atendente, `update ordens set status='pronto' where id=$1`, [os1.id]);
+confere('reabrir a ordem limpa a data de entrega', (await entrega()) === null);
+
+await como(atendente, `update clientes set nome='Ana B', telefone='1100', email='ana@x.com' where id=$1`, [balcao.id]);
+confere('balcão edita nome, telefone e e-mail', (await dono('select nome from clientes where id=$1', [balcao.id]))[0].nome === 'Ana B');
+for (const [coluna, valor] of [['usuario_id', `'${bia}'`], ['usuario_id', 'null'], ['criado_em', 'now()'], ['id', 'gen_random_uuid()']])
+  await erro(`balcão não altera clientes.${coluna} = ${valor.startsWith("'") ? 'outra conta' : valor}`, () => como(atendente, `update clientes set ${coluna}=${valor} where id=$1`, [balcao.id]));
+await como(ana, `select atualizar_meus_dados('Ana', '1199')`);
+confere('cliente ainda atualiza os próprios dados', (await dono('select nome from clientes where id=$1', [balcao.id]))[0].nome === 'Ana');
+
+await nega('atendente não apaga custo', atendente, `delete from ordem_custos where ordem_id='${os1.id}'`);
+await nega('cliente não apaga custo', ana, `delete from ordem_custos where ordem_id='${os1.id}'`);
+await como(gerente, 'delete from ordem_custos where ordem_id=$1', [os1.id]);
+confere('gerente apaga o custo', (await dono('select * from ordem_custos where ordem_id=$1', [os1.id])).length === 0);
+const h = await dono(`select de, para from ordem_historico where ordem_id=$1 and campo='custo_peca' order by id desc limit 1`, [os1.id]);
+confere('exclusão do custo fica no histórico', +h[0].de === 120 && h[0].para === null);
+await dono('insert into ordem_custos values($1,50)', [os2.id]);
+await dono('delete from ordens where id=$1', [os2.id]);
+confere('apagar uma ordem com custo não dá erro', (await dono('select * from ordem_custos where ordem_id=$1', [os2.id])).length === 0);
+
+// rodar as migrações de novo, com o banco em uso, não perde nada
+const contagem = async () => JSON.stringify(await dono(`select (select count(*) from clientes) c, (select count(*) from aparelhos) a,
+  (select count(*) from ordens) o, (select count(*) from ordem_custos) k, (select count(*) from ordem_historico) h`));
+const cheio = await contagem();
+for (const m of migracoes.filter((f) => f < 'migracao-03')) await db.exec(sql(m));
+confere('migrações rodam de novo sem perder dados', (await contagem()) === cheio);
+
+// administrador promove cliente: a Edge Function faz este update
+await db.exec('set role service_role');
+await db.query(`update public.perfis set cargo='atendente' where id=$1`, [bia]);
+await db.exec('reset role');
+confere('cliente promovido passa a ver o balcão', (await como(bia, 'select * from clientes')).length > 1);
+
+// ===== migração 2 =====
+const atende = (uid, dados) => como(uid, 'select novo_atendimento($1::jsonb) r', [JSON.stringify(dados)]).then((l) => l[0].r);
+const novo = { nome: 'Duda Lima', telefone: '(11) 98888-7777', email: 'DUDA@x.com', marca: 'Samsung', modelo: 'A15', defeito: 'tela', valor: '', prazo: '', tecnico_id: '' };
+const feito = await atende(atendente, novo);
+confere('novo atendimento cria cliente, aparelho e ordem', !!feito.numero
+  && (await dono('select 1 from ordens o join aparelhos a on a.id=o.aparelho_id join clientes c on c.id=o.cliente_id where o.id=$1 and c.email=$2', [feito.id, 'duda@x.com'])).length === 1);
+const antesDeFalhar = await contagem();
+for (const [nome, uid, dados] of [
+  ['defeito vazio', atendente, { ...novo, email: '', defeito: ' ' }],
+  ['marca inválida', atendente, { ...novo, email: '', marca: 'Nokia' }],
+  ['e-mail repetido', atendente, novo],
+  ['telefone vazio', atendente, { ...novo, email: '', telefone: ' ' }],
+  ['custo enviado por atendente', atendente, { ...novo, email: '', custo: '10' }],
+  ['aparelho de outro cliente', atendente, { cliente_id: balcao.id, aparelho_id: apc.id, defeito: 'x' }],
+  ['pedido do técnico', tec2, novo], ['pedido do cliente', ana, novo], ['sem login', '', novo],
+]) await erro(`novo atendimento recusa: ${nome}`, () => atende(uid, dados));
+confere('nada fica gravado pela metade', (await contagem()) === antesDeFalhar);
+const [apDuda] = await dono('select id from aparelhos where cliente_id=$1', [feito.cliente_id]);
+const repetido = await atende(gerente, { cliente_id: feito.cliente_id, aparelho_id: apDuda.id, defeito: 'bateria', custo: '35' });
+confere('atendimento de cliente e aparelho existentes, com custo', repetido.cliente_id === feito.cliente_id
+  && +(await dono('select custo_peca from ordem_custos where ordem_id=$1', [repetido.id]))[0].custo_peca === 35
+  && (await dono('select 1 from aparelhos where cliente_id=$1', [feito.cliente_id])).length === 1);
+
+const acha = async (uid, texto) => (await como(uid, 'select id from buscar_ordens($1)', [texto])).map((l) => l.id);
+for (const texto of ['duda', 'LIMA', '11988887777', '98888-7777', '(11) 98888'])
+  confere(`busca de ordens por "${texto}"`, (await acha(atendente, texto)).length === 2);
+for (const texto of [String(feito.numero), '#' + feito.numero])
+  confere(`busca por número "${texto}"`, (await acha(atendente, texto)).join() === feito.id);
+confere('busca sem resultado', (await acha(atendente, 'zzz')).length === 0 && (await acha(atendente, '%')).length === 0);
+confere('busca de clientes por telefone', (await como(atendente, 'select * from buscar_clientes($1)', ['98888 7777'])).length === 1);
+confere('cliente não acha os outros pela busca', (await como(ana, 'select * from buscar_clientes($1)', ['duda'])).length === 0 && (await acha(ana, 'duda')).length === 0);
+await como(atendente, 'update ordens set tecnico_id=$1 where id=$2', [(await conta('tec3@x.com', 'tecnico')), feito.id]);
+const [{ tecnico_id: tec3 }] = await dono('select tecnico_id from ordens where id=$1', [feito.id]);
+confere('técnico acha só a ordem dele, por nome ou telefone', (await acha(tec3, 'duda')).join() === feito.id && (await acha(tec3, '98888')).join() === feito.id);
+await erro('visitante não usa a busca', () => como('', `select * from buscar_ordens('')`));
+
+// ===== migração 3 =====
+// simula ordens antigas: uma entregue, reaberta e entregue de novo
+const [velha] = await como(atendente, `insert into ordens(cliente_id,aparelho_id,defeito,valor) values($1,$2,'antiga',100) returning id`, [balcao.id, ap.id]);
+for (const s of ['entregue', 'pronto', 'entregue']) await como(atendente, 'update ordens set status=$2 where id=$1', [velha.id, s]);
+await dono(`update ordem_historico set criado_em='2026-01-10 12:00Z' where id=(select min(id) from ordem_historico where ordem_id=$1 and para='entregue')`, [velha.id]);
+const atualizadoAntes = (await dono('select atualizado_em::text t from ordens where id=$1', [velha.id]))[0].t;
+for (const m of migracoes.filter((f) => f >= 'migracao-03')) await db.exec(sql(m));
+const primeira = async (id) => (await dono(`select to_char(primeira_entrega_em at time zone 'UTC','YYYY-MM-DD') d from ordens where id=$1`, [id]))[0].d;
+confere('ordens antigas ganham a data da primeira entrega', (await primeira(velha.id)) === '2026-01-10');
+confere('o preenchimento não muda "atualizado em"', (await dono('select atualizado_em::text t from ordens where id=$1', [velha.id]))[0].t === atualizadoAntes);
+await como(atendente, `update ordens set status='pronto' where id=$1`, [velha.id]);
+await como(atendente, `update ordens set status='entregue', primeira_entrega_em=now() where id=$1`, [velha.id]);
+confere('reabrir e entregar de novo não renova a garantia', (await primeira(velha.id)) === '2026-01-10');
+const [nova] = await como(atendente, `insert into ordens(cliente_id,aparelho_id,defeito,primeira_entrega_em) values($1,$2,'x','2000-01-01') returning id`, [balcao.id, ap.id]);
+confere('ordem não entregue não tem data de garantia', (await primeira(nova.id)) === null);
+await como(atendente, `update ordens set status='entregue', valor=50, tipo_defeito='Tela', tecnico_id=null where id=$1`, [nova.id]);
+confere('primeira entrega é registrada', !!(await primeira(nova.id)));
+await erro('tipo de defeito fora da lista é recusado', () => como(atendente, `update ordens set tipo_defeito='xyz' where id=$1`, [nova.id]));
+
+const t3 = await atende(atendente, { ...novo, email: '', tipo_defeito: 'Bateria' });
+confere('novo atendimento grava o tipo de defeito', (await dono('select tipo_defeito from ordens where id=$1', [t3.id]))[0].tipo_defeito === 'Bateria');
+await dono(`update ordens set prazo='2020-01-01' where id=$1`, [t3.id]);
+const soma = (l, c) => l.reduce((t, x) => t + Number(x[c]), 0);
+const res = await como(atendente, 'select * from resumo_ordens()');
+confere('contagem por status e atrasadas', soma(res, 'total') === (await dono('select * from ordens')).length && soma(res, 'atrasadas') === 1);
+confere('técnico conta só as ordens dele', soma(await como(tec3, 'select * from resumo_ordens()'), 'total') === 1);
+const periodo = `('2000-01-01','2100-01-01')`;
+const [geral] = await como(gerente, `select * from relatorio${periodo}`);
+const det = await como(gerente, `select * from relatorio_detalhado${periodo}`);
+for (const g of ['tecnico', 'defeito']) {
+  const l = det.filter((x) => x.grupo === g);
+  confere(`relatório por ${g} fecha com o total`, soma(l, 'entregues') === Number(geral.entregues)
+    && soma(l, 'faturamento') === Number(geral.faturamento) && soma(l, 'custo') === Number(geral.custo) && soma(l, 'margem') === Number(geral.lucro));
+}
+for (const [nome, uid] of [['atendente', atendente], ['técnico', tec3], ['cliente', ana]])
+  await erro(`${nome} não vê o relatório detalhado`, () => como(uid, `select * from relatorio_detalhado${periodo}`));
+await erro('visitante não conta ordens', () => como('', 'select * from resumo_ordens()'));
+const cheio3 = await contagem();
+for (const m of migracoes) await db.exec(sql(m));
+confere('as três migrações rodam de novo sem perder dados', (await contagem()) === cheio3 && (await primeira(velha.id)) === '2026-01-10');
+
+// remover e editar aparelho
+const [solto] = await como(atendente, `insert into aparelhos(cliente_id,marca,modelo) values($1,'Xiaomi','Redmi 12') returning id`, [balcao.id]);
+await como(atendente, `update aparelhos set modelo='Redmi 13' where id=$1`, [solto.id]);
+confere('balcão edita aparelho', (await dono('select modelo from aparelhos where id=$1', [solto.id]))[0].modelo === 'Redmi 13');
+await como(atendente, 'delete from aparelhos where id=$1', [solto.id]);
+confere('balcão remove aparelho sem ordem', (await dono('select 1 from aparelhos where id=$1', [solto.id])).length === 0);
+await erro('aparelho em uma ordem não é removido', () => como(atendente, 'delete from aparelhos where id=$1', [ap.id]));
 
 console.log(falhas ? `\n${falhas} teste(s) falharam.` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

@@ -1,6 +1,7 @@
 // Lê os preços de tela do fornecedor, aplica a conta da loja e grava site/precos.json.
 // O arquivo publicado leva só o valor final ao cliente, nunca o custo da peça.
-import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+// Mudança brusca de preço, ou marca que veio quase sem preço, espera conferência (robo/conferencia.json).
+import {readFileSync,writeFileSync,existsSync,appendFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 // ===== Conta da loja: mude aqui =====
@@ -13,6 +14,9 @@ export const OPCOES={boa:['Master Plus','Master'],top:['Skytech Pro','Skytech Pr
 const LOJA='https://www.skytechsolutions.com.br/',URL_BASE=LOJA+'frontal/';
 const PAGINAS_CONECTOR=['apple','samsung','motorola','xiaomi'].map(m=>`${LOJA}componentes/componentes-${m}/`);
 const MAX_PAGINAS=40,MINIMO_MODELOS=150;
+// variacao: acima disso o preço novo não é publicado. quedaMarca: a marca precisa manter essa parte dos preços de tela.
+// diasPendente: por quanto tempo o preço antigo continua no ar; depois o site mostra "consultar".
+export const LIMITE={variacao:.4,quedaMarca:.6,diasPendente:5};
 
 const raiz=fileURLToPath(new URL('..',import.meta.url));
 export const valorFinal=(c,obra=CONTA.maoDeObra)=>Math.round((c*CONTA.margemPeca+obra)*CONTA.taxa);
@@ -20,8 +24,8 @@ const iphoneNovo=n=>Number(n.match(/^iPhone (\d+)/)?.[1])>=13||/^iPhone (Air|Duo
 const obraConector=n=>iphoneNovo(n)?CONECTOR.maoDeObraIphoneNovo:CONECTOR.maoDeObra;
 
 export function lerCatalogo(){
-  const h=readFileSync(raiz+'site/index.html','utf8'),m=h.match(/const APARELHOS=(\{[\s\S]*?\n\});/);
-  if(!m)throw new Error('Catálogo não encontrado no index.html');
+  const h=readFileSync(raiz+'site/pagina.js','utf8').replace(/\r/g,''),m=h.match(/const APARELHOS=(\{[\s\S]*?\n\});/);
+  if(!m)throw new Error('Catálogo não encontrado no pagina.js');
   return Function('return '+m[1])();
 }
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/\+/g,'plus').replace(/[^a-z0-9]/g,'');
@@ -121,15 +125,64 @@ async function buscar(url){
     }catch(e){if(n===3)throw new Error(url+': '+e.message);await new Promise(s=>setTimeout(s,5000*n))}
   }
 }
-export function gravar(porQualidade,conectores=[]){
-  const precos=calcular(porQualidade,conectores),todos=Object.values(precos).flatMap(o=>Object.values(o)),n=todos.filter(o=>o.boa||o.top).length,arq=raiz+'site/precos.json';
-  if(n<MINIMO_MODELOS)throw new Error(`Só ${n} modelos com preço. Nada foi alterado: o site do fornecedor pode ter mudado.`);
-  if(existsSync(arq)){
-    const a=JSON.parse(readFileSync(arq,'utf8')).precos;
-    for(const m in precos)for(const k in precos[m])for(const o in precos[m][k]){const v=a[m]?.[k]?.[o],nv=precos[m][k][o];if(v&&Math.abs(nv/v-1)>.4)console.log(`Confira: ${k} (${o}) foi de R$ ${v} para R$ ${nv}`)}
+const telas=marca=>Object.values(marca).filter(o=>o.boa||o.top).length;
+
+// Compara os preços calculados com os publicados e segura o que precisa de uma pessoa.
+// aprovar: "tudo", ou marcas e modelos separados por vírgula.
+export function conferir(novos,publicados={},estado={itens:[],marcas:{}},aprovar='',agora=new Date()){
+  const pedido=aprovar.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const aprovado=(...nomes)=>pedido.includes('tudo')||nomes.some(x=>pedido.includes(x.toLowerCase()));
+  const vencido=desde=>agora-Date.parse(desde)>LIMITE.diasPendente*864e5;
+  const precos={},itens=[],marcas={},ineditos=[];
+  for(const m in novos){
+    const retida=estado.marcas[m],ref=retida?.precos??publicados[m]??{},antes=telas(ref),depois=telas(novos[m]);
+    const suspeita=(antes>0&&depois===0)||(antes>=10&&depois<antes*LIMITE.quedaMarca);
+    if(suspeita&&!aprovado(m)){
+      const desde=retida?.desde??agora.toISOString();
+      marcas[m]={desde,antes,depois,precos:ref};
+      if(!retida)ineditos.push(`${m}: só ${depois} modelos com preço de tela, antes eram ${antes}`);
+      precos[m]=vencido(desde)?{}:ref;
+      itens.push(...estado.itens.filter(i=>i.marca===m));
+      continue;
+    }
+    precos[m]={};
+    const vistos=new Set();
+    for(const k in novos[m]){
+      const o={...novos[m][k]};
+      for(const op in o){
+        const p=estado.itens.find(i=>i.marca===m&&i.modelo===k&&i.opcao===op),de=p?.de??ref[k]?.[op],para=o[op];
+        if(p)vistos.add(p);
+        if(!de||Math.abs(para/de-1)<=LIMITE.variacao)continue;
+        // só vale a aprovação do valor que a pessoa viu
+        if(p?.para===para&&aprovado(m,k))continue;
+        const desde=p?.desde??agora.toISOString();
+        itens.push({marca:m,modelo:k,opcao:op,de,para,desde});
+        if(p?.para!==para)ineditos.push(`${k} (${op}): de R$ ${de} para R$ ${para}`);
+        if(vencido(desde))delete o[op];else o[op]=de;
+      }
+      if(o.boa&&o.top&&o.boa>=o.top)delete o.boa;
+      if(Object.keys(o).length)precos[m][k]=o;
+    }
+    // peça que sumiu do fornecedor hoje continua guardada, para não voltar sem conferência
+    itens.push(...estado.itens.filter(i=>i.marca===m&&!vistos.has(i)));
   }
+  return {precos,estado:{itens,marcas},ineditos};
+}
+
+export function gravar(porQualidade,conectores=[],aprovar=process.env.APROVAR||''){
+  const novos=calcular(porQualidade,conectores),n=Object.values(novos).reduce((t,m)=>t+telas(m),0);
+  const arq=raiz+'site/precos.json',pend=raiz+'robo/conferencia.json',ler=(a,se)=>existsSync(a)?JSON.parse(readFileSync(a,'utf8')):se;
+  if(n<MINIMO_MODELOS)throw new Error(`Só ${n} modelos com preço. Nada foi alterado: o site do fornecedor pode ter mudado.`);
+  const {precos,estado,ineditos}=conferir(novos,ler(arq,{precos:{}}).precos,ler(pend,undefined),aprovar);
   writeFileSync(arq,JSON.stringify({atualizado:new Date().toISOString(),precos})+'\n');
-  console.log(`${n} modelos com preço de tela, ${todos.filter(o=>o.conector).length} com preço de conector.`);
+  writeFileSync(pend,JSON.stringify(estado,null,1)+'\n');
+  const avisos=[...Object.entries(estado.marcas).map(([m,x])=>`Confira a marca ${m}: ${x.depois} modelos com preço de tela, antes eram ${x.antes}`),
+    ...estado.itens.map(i=>`Confira: ${i.modelo} (${i.opcao}) de R$ ${i.de} para R$ ${i.para}`)];
+  for(const a of avisos)console.log(a);
+  if(process.env.GITHUB_STEP_SUMMARY&&avisos.length)appendFileSync(process.env.GITHUB_STEP_SUMMARY,'## Preços esperando conferência\n'+avisos.map(a=>'- '+a).join('\n')+'\n');
+  if(process.env.GITHUB_OUTPUT)appendFileSync(process.env.GITHUB_OUTPUT,`novos=${ineditos.length}\n`);
+  const todos=Object.values(precos).flatMap(o=>Object.values(o));
+  console.log(`${todos.filter(o=>o.boa||o.top).length} modelos com preço de tela, ${todos.filter(o=>o.conector).length} com preço de conector. ${avisos.length} esperando conferência.`);
 }
 async function lerLista(titulo,url,filtro,ler){
   const todos=[];let antes='';
