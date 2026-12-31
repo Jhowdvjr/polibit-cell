@@ -47,7 +47,7 @@ function paginas(estado, total, recarrega) {
     estado.pag < ultima && vai('Próxima', estado.pag + 1));
 }
 
-const abas = [['Início', inicio], ['Ordens', listaOrdens], balcao && ['Clientes', listaClientes], gestao && ['Relatórios', relatorios], eu.cargo === 'administrador' && ['Funcionários', funcionarios]].filter(Boolean);
+const abas = [['Início', inicio], ['Ordens', listaOrdens], balcao && ['Agendamentos', listaAgendamentos], balcao && ['Estoque', listaPecas], balcao && ['Clientes', listaClientes], gestao && ['Relatórios', relatorios], eu.cargo === 'administrador' && ['Funcionários', funcionarios]].filter(Boolean);
 const miolo = h('div');
 const barra = h('nav', { class: 'abas', role: 'tablist' }, abas.map(([nome, f], i) =>
   botao(nome, {
@@ -60,18 +60,31 @@ const marcaAba = (nome) => [...barra.children].forEach((b) => b.setAttribute('ar
 
 // ===== Início =====
 async function inicio() {
-  const resumo = await ok(sb.rpc('resumo_ordens'));
+  const [resumo, novos, baixas] = await Promise.all([ok(sb.rpc('resumo_ordens')),
+    balcao ? total(sb.from('agendamentos').select('id', { count: 'exact', head: true }).eq('status', 'novo')) : 0,
+    balcao ? total(sb.from('pecas').select('id', { count: 'exact', head: true }).eq('ativo', true).eq('no_minimo', true)) : 0]);
+  if (balcao) apagaFotosVencidas().catch(() => {}); // faxina: se falhar, tenta na próxima vez
   const de = (status) => Number(resumo.find((r) => r.status === status)?.total ?? 0);
   const soma = (c) => resumo.reduce((t, r) => t + Number(r[c]), 0);
   const conta = (rotulo, n, status, classe = '') => h('button', {
     type: 'button', class: 'conta ' + (n ? classe : ''),
     onclick: () => tenta(null, async () => { Object.assign(filtros, { busca: '', tecnico: '', status, pag: 0 }); await listaOrdens(); }),
   }, h('strong', {}, String(n)), ' ', h('span', {}, rotulo));
+  const vai = (rotulo, n, classe, destino) => h('button', { type: 'button', class: 'conta ' + (n ? classe : ''), onclick: () => tenta(null, destino) },
+    h('strong', {}, String(n)), ' ', h('span', {}, rotulo));
   marcaAba('Início');
   mostra(h('h1', {}, 'Início'),
+    balcao && h('div', { class: 'contas' }, vai('Agendamentos novos', novos, 'hoje', listaAgendamentos), vai('Peças no mínimo', baixas, 'atrasada', () => { Object.assign(filtrosPecas, { busca: '', baixas: true, pag: 0 }); return listaPecas(); })),
     h('div', { class: 'contas' }, conta('Atrasadas', soma('atrasadas'), 'atrasadas', 'atrasada'), conta('Vencem hoje', soma('vencem_hoje'), 'hoje', 'hoje')),
     h('h2', {}, 'Ordens por status'),
     h('div', { class: 'contas' }, Object.entries(STATUS).map(([k, v]) => conta(v, de(k), k))));
+}
+
+// só a contagem, sem trazer as linhas
+async function total(consulta) {
+  const r = await consulta;
+  await ok(r);
+  return r.count;
 }
 
 // ===== Ordens =====
@@ -182,7 +195,7 @@ async function gravaCusto(id, d, antes) {
   else if (antes) await ok(sb.from('ordem_custos').delete().eq('ordem_id', id));
 }
 
-async function novoAtendimento() {
+async function novoAtendimento(ag) {
   const tecs = await equipeTecnica();
   let achados = [], pedido = 0, espera;
   const quem = escolha('cliente_id', { '': 'Cliente novo' }, '');
@@ -218,7 +231,7 @@ async function novoAtendimento() {
   };
   mudaCliente();
 
-  mostra(voltar(listaOrdens), h('h1', {}, 'Novo atendimento'),
+  mostra(voltar(ag ? listaAgendamentos : listaOrdens), h('h1', {}, 'Novo atendimento'),
     form(async (d) => {
       const r = await ok(sb.rpc('novo_atendimento', { dados: d }));
       // a ordem já está gravada: falha no convite só vira aviso
@@ -226,6 +239,7 @@ async function novoAtendimento() {
       if (!d.cliente_id && d.email?.trim()) {
         convite = await chama({ acao: 'convidar_cliente', id: r.cliente_id }).then(() => ' Convite enviado por e-mail.', (e) => ` O convite não foi enviado (${e.message}); reenvie na aba Clientes.`);
       }
+      if (ag) await ok(sb.from('agendamentos').update({ status: 'atendido', ordem_id: r.id }).eq('id', ag.id));
       await abreOrdem(r.id);
       avisa(`Ordem ${r.numero} aberta.` + convite);
     },
@@ -240,6 +254,190 @@ async function novoAtendimento() {
     h('h2', {}, 'Ordem'), camposOrdem({}, tecs),
     h('p', { class: 'suave' }, semAviso),
     h('p', {}, botao('Abrir ordem'))));
+  if (!ag) return;
+  // preenche com o que o cliente escreveu no site e procura o cadastro pelo telefone
+  const poe = (nome, valor) => { miolo.querySelector(`[name=${nome}]`).value = valor; };
+  poe('nome', ag.nome);
+  poe('telefone', ag.telefone);
+  poe('marca', MARCAS.includes(ag.marca) ? ag.marca : 'Outra');
+  poe('modelo', ag.modelo);
+  poe('defeito', [ag.defeito, ag.observacao].filter(Boolean).join('. '));
+  poe('tipo_defeito', ag.defeito.includes(',') ? 'Mais de um' : TIPOS.includes(ag.defeito) ? ag.defeito : 'Outro');
+  poe('procura', ag.telefone);
+  await procura(ag.telefone);
+}
+
+// ===== Agendamentos pedidos no site =====
+const filtrosAg = { status: '', pag: 0 };
+const NOMES_AG = { novo: 'Novo', confirmado: 'Confirmado', recusado: 'Recusado', atendido: 'Atendido' };
+async function listaAgendamentos() {
+  await ok(sb.rpc('limpar_agendamentos')); // apaga os não confirmados com mais de 30 dias
+  const { linhas, total: quantos } = await pagina(() => {
+    const q = sb.from('agendamentos').select('*', { count: 'exact' }).order('dia').order('hora').order('criado_em');
+    return filtrosAg.status === 'todos' ? q : q.in('status', ['novo', 'confirmado']);
+  }, filtrosAg);
+  const muda = (a, status) => async () => {
+    await ok(sb.from('agendamentos').update({ status }).eq('id', a.id));
+    await listaAgendamentos();
+    avisa(`Agendamento de ${a.nome}: ${NOMES_AG[status].toLowerCase()}.`);
+  };
+  const confirma = (a) => {
+    const n = numeroWhats(a.telefone);
+    const texto = `Olá, ${a.nome.split(' ')[0]}! Aqui é da Polibit Cell. Seu horário está confirmado para ${data(a.dia)} às ${a.hora}h.`;
+    return n && h('a', { class: 'bt bt2', href: `https://wa.me/${n}?text=${encodeURIComponent(texto)}`, target: '_blank', rel: 'noopener' }, 'Avisar no WhatsApp');
+  };
+  marcaAba('Agendamentos');
+  mostra(h('h1', {}, 'Agendamentos'),
+    form(async (d) => { Object.assign(filtrosAg, { status: d.status, pag: 0 }); await listaAgendamentos(); },
+      campo('Mostrar', escolha('status', { '': 'Em aberto', todos: 'Todos' }, filtrosAg.status)),
+      h('p', {}, botao('Filtrar', { class: 'bt bt2' }))),
+    ...(linhas.length ? linhas.map((a) => h('article', { class: 'cartao' },
+      h('h3', {}, `${data(a.dia)} às ${a.hora}h: ${a.nome}`),
+      h('p', {}, h('span', { class: 'selo' + (a.status === 'novo' ? ' hoje' : '') }, NOMES_AG[a.status])),
+      h('p', {}, `${[a.marca, a.modelo].filter(Boolean).join(' ') || 'Aparelho não informado'}: ${a.defeito}`),
+      a.observacao && h('p', { class: 'suave' }, a.observacao),
+      h('p', { class: 'suave' }, `Telefone ${a.telefone}. Pedido em ${quando(a.criado_em)}.`),
+      ['novo', 'confirmado'].includes(a.status) && h('p', { class: 'acoes' },
+        a.status === 'novo' && botao('Confirmar', { type: 'button', onclick: (ev) => tenta(ev.target, muda(a, 'confirmado')) }),
+        a.status === 'confirmado' && confirma(a),
+        botao('Abrir atendimento', { type: 'button', class: 'bt bt2', onclick: () => tenta(null, () => novoAtendimento(a)) }),
+        botao('Recusar', { type: 'button', class: 'bt bt2', onclick: (ev) => confirm(`Recusar o horário de ${a.nome}?`) && tenta(ev.target, muda(a, 'recusado')) }))))
+      : [h('p', { class: 'suave' }, 'Nenhum agendamento.')]),
+    paginas(filtrosAg, quantos, listaAgendamentos));
+}
+
+// ===== Estoque de peças =====
+const filtrosPecas = { busca: '', baixas: false, pag: 0 };
+const NOMES_MOV = { entrada: 'Entrada', saida: 'Saída', ajuste: 'Ajuste', uso: 'Usada na ordem', estorno: 'Devolvida' };
+async function listaPecas() {
+  const { linhas, total: quantos } = await pagina(() => {
+    let q = sb.from('pecas').select('*', { count: 'exact' }).order('nome').order('modelo').order('id');
+    // tira os caracteres que têm sentido especial no filtro
+    const t = filtrosPecas.busca.replace(/[%*,()\\"]/g, ' ').trim();
+    if (t) q = q.or(`nome.ilike.*${t}*,modelo.ilike.*${t}*`);
+    if (filtrosPecas.baixas) q = q.eq('no_minimo', true).eq('ativo', true);
+    return q;
+  }, filtrosPecas);
+  marcaAba('Estoque');
+  mostra(h('h1', {}, 'Estoque'),
+    h('p', {}, botao('Nova peça', { type: 'button', onclick: () => tenta(null, () => abrePeca({})) })),
+    form(async (d) => { Object.assign(filtrosPecas, { busca: d.busca.trim(), baixas: !!d.baixas, pag: 0 }); await listaPecas(); },
+      campo('Buscar por peça ou modelo', entrada('busca', { type: 'search', value: filtrosPecas.busca })),
+      h('p', {}, h('label', {}, entrada('baixas', { type: 'checkbox', checked: filtrosPecas.baixas }), ' Só as que estão no mínimo')),
+      h('p', {}, botao('Buscar', { class: 'bt bt2' }))),
+    linhas.length ? h('ul', { class: 'lista' }, linhas.map((p) => h('li', {},
+      h('span', {}, p.nome, ' ', h('span', { class: 'suave' }, p.modelo)),
+      h('span', { class: 'selo' + (p.ativo && p.no_minimo ? ' perigo' : '') }, `${p.quantidade} em estoque`),
+      !p.ativo && h('span', { class: 'selo aviso' }, 'Fora de uso'),
+      botao('Abrir', { type: 'button', class: 'bt bt2', 'aria-label': `Abrir ${p.nome} ${p.modelo}`, onclick: () => tenta(null, () => abrePeca(p)) }))))
+      : h('p', { class: 'suave' }, 'Nenhuma peça encontrada.'),
+    paginas(filtrosPecas, quantos, listaPecas));
+}
+
+async function abrePeca(p) {
+  const [custo, movimentos] = p.id ? await Promise.all([
+    gestao ? ok(sb.from('peca_custos').select('custo').eq('peca_id', p.id)) : [],
+    ok(sb.from('estoque_movimentos').select('*, ordens(numero)').eq('peca_id', p.id).order('id', { ascending: false }).limit(30)),
+  ]) : [[], []];
+  const recarrega = async () => abrePeca((await ok(sb.from('pecas').select('*').eq('id', p.id)))[0]);
+  mostra(voltar(listaPecas), h('h1', {}, p.id ? p.nome : 'Nova peça'),
+    p.id && h('p', {}, h('span', { class: 'selo' + (p.no_minimo ? ' perigo' : '') }, `${p.quantidade} em estoque`)),
+    form(async (d) => {
+      const linha = { nome: d.nome.trim(), modelo: d.modelo.trim(), minimo: Number(d.minimo), ativo: d.ativo === 'sim' };
+      const [salva] = await ok(p.id ? sb.from('pecas').update(linha).eq('id', p.id).select() : sb.from('pecas').insert(linha).select());
+      if (gestao && d.custo !== '') await ok(sb.from('peca_custos').upsert({ peca_id: salva.id, custo: Number(d.custo) }));
+      else if (gestao && custo.length) await ok(sb.from('peca_custos').delete().eq('peca_id', salva.id));
+      await abrePeca(salva);
+      avisa('Peça salva.');
+    },
+    h('div', { class: 'grade' },
+      campo('Peça', entrada('nome', { required: true, maxlength: 80, value: p.nome })),
+      campo('Modelo compatível', entrada('modelo', { maxlength: 80, value: p.modelo })),
+      campo('Avisar quando chegar a', entrada('minimo', { type: 'number', min: 0, step: 1, required: true, value: p.minimo ?? 1 })),
+      campo('Situação', escolha('ativo', { sim: 'Em uso', nao: 'Fora de uso' }, p.ativo === false ? 'nao' : 'sim')),
+      gestao && campo('Custo unitário (R$)', entrada('custo', { type: 'number', min: 0, step: '0.01', value: custo[0]?.custo }))),
+    h('p', {}, botao('Salvar peça'))),
+    p.id && h('h2', {}, 'Entrada, saída ou contagem'),
+    p.id && form(async (d) => {
+      await ok(sb.rpc('movimentar_estoque', { peca: p.id, tipo: d.tipo, qtd: Number(d.qtd), motivo: d.motivo }));
+      await recarrega();
+      avisa('Estoque atualizado.');
+    },
+    h('div', { class: 'grade' },
+      campo('Tipo', escolha('tipo', { entrada: 'Entrada (compra)', saida: 'Saída (perda, defeito)', ajuste: 'Contagem (total na prateleira)' }, 'entrada')),
+      campo('Quantidade', entrada('qtd', { type: 'number', min: 0, step: 1, required: true })),
+      campo('Motivo (opcional)', entrada('motivo', { maxlength: 200 }))),
+    h('p', {}, botao('Registrar'))),
+    p.id && h('h2', {}, 'Movimentos'),
+    p.id && h('ul', { class: 'lista' }, movimentos.map((m) => h('li', {},
+      h('span', {}, `${NOMES_MOV[m.tipo]}${m.ordens ? ' ' + m.ordens.numero : ''}: ${m.quantidade > 0 ? '+' : ''}${m.quantidade}${m.motivo ? ' (' + m.motivo + ')' : ''}`),
+      h('span', { class: 'suave' }, `${m.autor_nome}, ${quando(m.criado_em)}`)))));
+}
+
+async function secaoPecas(o) {
+  const [movimentos, pecas] = await Promise.all([
+    ok(sb.from('estoque_movimentos').select('*, pecas(nome, modelo)').eq('ordem_id', o.id).order('id')),
+    ok(sb.from('pecas').select('id, nome, modelo, quantidade').eq('ativo', true).gt('quantidade', 0).order('nome').limit(500)),
+  ]);
+  const devolvidos = new Set(movimentos.map((m) => m.estorna));
+  const usos = movimentos.filter((m) => m.tipo === 'uso' && !devolvidos.has(m.id));
+  const pode = o.status !== 'cancelado' && (balcao || o.status !== 'entregue');
+  return [h('h2', {}, 'Peças usadas'),
+    usos.length ? h('ul', { class: 'lista' }, usos.map((m) => h('li', {},
+      h('span', {}, `${-m.quantidade} x ${m.pecas?.nome} ${m.pecas?.modelo}`),
+      pode && botao('Devolver ao estoque', { type: 'button', class: 'bt bt2', onclick: (ev) => confirm('Devolver essa peça ao estoque?') && tenta(ev.target, async () => {
+        await ok(sb.rpc('estornar_uso', { movimento: m.id }));
+        await abreOrdem(o.id);
+        avisa('Peça devolvida ao estoque.');
+      }) })))) : h('p', { class: 'suave' }, 'Nenhuma peça lançada.'),
+    pode && pecas.length > 0 && form(async (d) => {
+      await ok(sb.rpc('usar_peca', { ordem: o.id, peca: d.peca, qtd: Number(d.qtd) }));
+      await abreOrdem(o.id);
+      avisa('Peça lançada e baixada do estoque.');
+    },
+    h('div', { class: 'grade' },
+      campo('Peça', escolha('peca', { '': 'Escolha', ...opcoes(pecas, (p) => `${p.nome} ${p.modelo} (${p.quantidade})`) }, '', { required: true })),
+      campo('Quantidade', entrada('qtd', { type: 'number', min: 1, step: 1, required: true, value: 1 }))),
+    h('p', {}, botao('Lançar peça', { class: 'bt bt2' })))].filter(Boolean);
+}
+
+// ===== Fotos na entrada =====
+const fotosDe = () => sb.storage.from('fotos-entrada');
+// reduz no próprio aparelho; redesenhar a imagem também descarta a localização e os outros dados do arquivo
+async function reduz(arquivo) {
+  const imagem = await createImageBitmap(arquivo).catch(() => { throw new Error('Não foi possível ler essa foto. Tire em JPG.'); });
+  const k = Math.min(1, 1600 / Math.max(imagem.width, imagem.height));
+  const tela = h('canvas', { width: Math.round(imagem.width * k), height: Math.round(imagem.height * k) });
+  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  return new Promise((pronto) => tela.toBlob(pronto, 'image/jpeg', 0.8));
+}
+async function apagaFotosVencidas() {
+  const vencidas = await ok(sb.rpc('fotos_vencidas'));
+  if (vencidas.length) await ok(fotosDe().remove(vencidas));
+}
+async function secaoFotos(o) {
+  const arquivos = await ok(fotosDe().list(o.id));
+  const caminhos = arquivos.map((a) => `${o.id}/${a.name}`);
+  const links = caminhos.length ? await ok(fotosDe().createSignedUrls(caminhos, 600)) : []; // o link vale 10 minutos
+  return [h('h2', {}, 'Fotos na entrada'),
+    links.length ? h('div', { class: 'fotos' }, links.map((f, i) => h('figure', {},
+      h('a', { href: f.signedUrl, target: '_blank', rel: 'noopener' }, h('img', { src: f.signedUrl, alt: `Foto ${i + 1} do aparelho` })),
+      balcao && botao('Apagar', { type: 'button', class: 'bt bt2', 'aria-label': `Apagar foto ${i + 1}`, onclick: (ev) => confirm('Apagar essa foto? Não dá para desfazer.') && tenta(ev.target, async () => {
+        await ok(fotosDe().remove([caminhos[i]]));
+        await abreOrdem(o.id);
+        avisa('Foto apagada.');
+      }) })))) : h('p', { class: 'suave' }, 'Nenhuma foto.'),
+    form(async (d, f) => {
+      const escolhidas = [...f.querySelector('[type=file]').files].slice(0, 6);
+      for (const arquivo of escolhidas) {
+        await ok(fotosDe().upload(`${o.id}/${crypto.randomUUID()}.jpg`, await reduz(arquivo), { contentType: 'image/jpeg' }));
+      }
+      await abreOrdem(o.id);
+      avisa(`${escolhidas.length} foto(s) enviada(s).`);
+    },
+    campo('Adicionar fotos (até 6 por vez)', entrada('foto', { type: 'file', accept: 'image/*', multiple: true, required: true })),
+    h('p', { class: 'suave' }, 'Fotografe só o aparelho. Não fotografe a tela ligada com conversas, fotos ou senhas.'),
+    h('p', {}, botao('Enviar fotos', { class: 'bt bt2' })))];
 }
 
 // ===== Comprovante de entrada: sem custo, observações internas nem nome do técnico =====
@@ -275,6 +473,7 @@ async function abreOrdem(id) {
   ]);
   const [o] = ordens;
   if (!o) return listaOrdens();
+  const [pecas, fotos] = await Promise.all([secaoPecas(o), secaoFotos(o)]);
   const texto = (c, v) => (v === null ? 'vazio' : c === 'status' ? STATUS[v] : c === 'prazo' ? data(v) : ['valor', 'custo_peca'].includes(c) ? dinheiro(v) : v);
   const resumo = `${o.clientes?.nome}, ${o.clientes?.telefone}. ${o.aparelhos?.marca} ${o.aparelhos?.modelo}.`;
 
@@ -301,7 +500,7 @@ async function abreOrdem(id) {
 
   mostra(voltar(listaOrdens), h('h1', {}, `Ordem ${o.numero}`), h('p', {}, resumo), h('p', {}, selos(o)), garantia(o) && h('p', {}, h('strong', {}, garantia(o))),
     balcao && h('p', {}, botao('Comprovante de entrada', { type: 'button', class: 'bt bt2', onclick: () => comprovante(o) })),
-    balcao && avisarWhats(o), edicao,
+    balcao && avisarWhats(o), edicao, ...pecas, ...fotos,
     h('h2', {}, 'Observações internas'),
     h('ul', { class: 'lista' }, notas.map((n) => h('li', {}, h('span', {}, n.texto), h('span', { class: 'suave' }, `${n.autor_nome}, ${quando(n.criado_em)}`)))),
     form(async (d) => {

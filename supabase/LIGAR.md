@@ -42,6 +42,16 @@ where email = 'seu-email@exemplo.com';
 A resposta deve indicar **1 row** (ou "Success" com uma linha alterada). Saia e entre de novo no site: abrirá o painel.
 Os próximos funcionários você convida pela aba **Funcionários**.
 
+## Agendamentos pelo site
+Precisa da verificação contra robôs (abaixo); sem ela o pedido de horário segue só pelo WhatsApp.
+1. Rode as migrações até a `06`.
+2. **Edge Functions > Deploy a new function > Via Editor**: nome `agendar`, com o conteúdo de `supabase/functions/agendar/index.ts`; desligue **Verify JWT**.
+3. Em **Edge Functions > Secrets**, crie `TURNSTILE_SECRET` (a Secret Key do Turnstile) e confira o `SITE_URL`.
+4. Se mudar os dias sem atendimento no `site/pagina.js`, mude também a tabela `datas_fechadas`.
+
+## Fotos e prazo de guarda
+A migração `06` cria o armazenamento privado `fotos-entrada`. O painel apaga as fotos 6 meses depois da entrega quando alguém do balcão abre a tela Início. O plano gratuito tem cerca de 1 GB.
+
 ## Verificação contra robôs (CAPTCHA), opcional
 Faça **nesta ordem**, para ninguém ficar sem conseguir entrar:
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com), **Turnstile > Add widget**, com o domínio do site. Guarde a **Site Key** e a **Secret Key**.

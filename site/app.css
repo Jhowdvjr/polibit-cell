@@ -61,6 +61,11 @@ fieldset{border:0;padding:0;margin:0;min-width:0}
 .conta strong{font-size:1.9rem;line-height:1.2}
 .conta.hoje{border-color:var(--luz);box-shadow:inset 4px 0 0 var(--luz)}
 .conta.atrasada{border-color:var(--erro);box-shadow:inset 4px 0 0 var(--erro)}
+.acoes{display:flex;flex-wrap:wrap;gap:8px}
+.fotos{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.fotos figure{margin:0;display:grid;gap:6px;width:150px}
+.fotos img{width:150px;height:150px;object-fit:cover;border-radius:6px;background:var(--campo)}
+.campo input[type=file]{padding:8px}
 .comprovante{background:#fff;color:#000;border-radius:6px;padding:24px;overflow-wrap:anywhere}
 .comprovante h1{font-size:1.5rem}.comprovante h2{font-size:1.15rem}
 .comprovante dl{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 16px}

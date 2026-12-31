@@ -15,6 +15,11 @@ await db.exec(`
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('teste.uid', true), '')::uuid $$;
  grant usage on schema auth, public to anon, authenticated, service_role;
  grant execute on function auth.uid() to anon, authenticated, service_role;
+ create schema storage;
+ create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+ create table storage.objects(id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+ alter table storage.objects enable row level security;
+ grant usage on schema storage to anon, authenticated; grant select, insert, delete on storage.objects to anon, authenticated;
 `);
 const sql = (nome) => readFileSync(new URL(nome, import.meta.url), 'utf8');
 await db.exec(sql('banco.sql'));
@@ -246,6 +251,95 @@ confere('balcão edita aparelho', (await dono('select modelo from aparelhos wher
 await como(atendente, 'delete from aparelhos where id=$1', [solto.id]);
 confere('balcão remove aparelho sem ordem', (await dono('select 1 from aparelhos where id=$1', [solto.id])).length === 0);
 await erro('aparelho em uma ordem não é removido', () => como(atendente, 'delete from aparelhos where id=$1', [ap.id]));
+
+// ===== migração 4: agendamentos =====
+const util = (n) => { const d = new Date(Date.now() - 3 * 36e5); for (let k = 0; k < n;) { d.setUTCDate(d.getUTCDate() + 1); const x = d.toISOString().slice(0, 10); if (d.getUTCDay() % 6 && !/-(01-01|12-25)$|2026-12-31/.test(x)) k++; } return d.toISOString().slice(0, 10); };
+const pedido = { nome: 'Rui', telefone: '(11) 95555-0000', marca: 'Samsung', modelo: 'A15', defeito: 'Tela', observacao: '', dia: util(1), hora: '10' };
+async function agenda(dados) {
+  await db.exec('set role service_role');
+  try { return (await db.query('select criar_agendamento($1::jsonb) id', [JSON.stringify(dados)])).rows[0].id; } finally { await db.exec('reset role'); }
+}
+for (const [nome, uid] of [['visitante', ''], ['cliente', ana], ['atendente', atendente]])
+  await erro(`${nome} não grava agendamento direto`, () => como(uid, 'select criar_agendamento($1::jsonb)', [JSON.stringify(pedido)]));
+await nega('atendente não insere na tabela', atendente, `insert into agendamentos(nome,telefone,defeito,dia,hora) values('x','1','x',current_date,9)`);
+const ag1 = await agenda(pedido);
+confere('o servidor grava o pedido, com o telefone só em dígitos', (await dono('select telefone from agendamentos where id=$1', [ag1]))[0].telefone === '11955550000');
+const sabado = (() => { const d = new Date(); do d.setUTCDate(d.getUTCDate() + 1); while (d.getUTCDay() !== 6); return d.toISOString().slice(0, 10); })();
+for (const [nome, muda] of [['fim de semana', { dia: sabado }], ['dia fechado', { dia: '2027-01-01' }], ['data passada', { dia: '2020-01-06' }], ['longe demais', { dia: '2030-01-07' }],
+  ['antes de abrir', { hora: '7' }], ['depois de fechar', { hora: '18' }], ['telefone sem DDD', { telefone: '5555' }], ['sem nome', { nome: ' ' }], ['dia em formato errado', { dia: 'amanhã' }]])
+  await erro(`recusa agendamento: ${nome}`, () => agenda({ ...pedido, telefone: '(11) 94444-0000', ...muda }));
+await agenda({ ...pedido, telefone: '11 93333-0000' });
+await erro('terceiro cliente no mesmo horário é recusado', () => agenda({ ...pedido, telefone: '11 92222-0000' }));
+await agenda({ ...pedido, hora: '11' });
+await agenda({ ...pedido, hora: '12' });
+await erro('quarto pedido do mesmo telefone no dia é recusado', () => agenda({ ...pedido, hora: '13' }));
+await erro('o DDI 55 não dribla o limite', () => agenda({ ...pedido, telefone: '+55 11 95555-0000', hora: '14' }));
+confere('cliente e técnico não veem agendamentos', (await como(ana, 'select * from agendamentos')).length === 0 && (await como(tec3, 'select * from agendamentos')).length === 0);
+await como(atendente, `update agendamentos set status='confirmado' where id=$1`, [ag1]);
+await erro('balcão não altera o telefone pedido', () => como(atendente, `update agendamentos set telefone='1' where id=$1`, [ag1]));
+await dono(`update agendamentos set criado_em = now() - interval '40 days'`);
+await dono(`update agendamentos set criado_em = now() where hora = 12`);
+await erro('cliente não dispara a limpeza', () => como(ana, 'select limpar_agendamentos()'));
+await como(atendente, 'select limpar_agendamentos()');
+const sobraram = await dono('select status, hora from agendamentos order by hora');
+confere('limpeza apaga só os não confirmados com mais de 30 dias', sobraram.length === 2 && sobraram[0].status === 'confirmado' && sobraram[1].hora === 12);
+
+// ===== migração 5: estoque =====
+const [peca] = await como(atendente, `insert into pecas(nome,modelo,minimo) values('Tela','A15',1) returning id`);
+const qtd = async () => (await dono('select quantidade q from pecas where id=$1', [peca.id]))[0].q;
+const custoDe = async (o) => { const [l] = await dono('select custo_peca c from ordem_custos where ordem_id=$1', [o]); return l ? +l.c : null; };
+await como(gerente, 'insert into peca_custos values($1,80)', [peca.id]);
+await erro('atendente não edita a quantidade direto', () => como(atendente, 'update pecas set quantidade=99 where id=$1', [peca.id]));
+await como(atendente, `select movimentar_estoque($1,'entrada',5,'compra')`, [peca.id]);
+await como(atendente, `select movimentar_estoque($1,'saida',1,'quebrou')`, [peca.id]);
+await como(atendente, `select movimentar_estoque($1,'ajuste',3,'contagem')`, [peca.id]);
+confere('entrada, saída e contagem', (await qtd()) === 3);
+await erro('não dá para sair mais do que existe', () => como(atendente, `select movimentar_estoque($1,'saida',9,'')`, [peca.id]));
+for (const [nome, uid] of [['cliente', ana], ['técnico', tec3]]) await erro(`${nome} não movimenta estoque`, () => como(uid, `select movimentar_estoque($1,'entrada',1,'')`, [peca.id]));
+confere('cliente não vê peças', (await como(ana, 'select * from pecas')).length === 0);
+for (const [nome, uid] of [['atendente', atendente], ['técnico', tec3], ['cliente', ana]])
+  confere(`${nome} não vê custo de peça`, (await como(uid, 'select * from peca_custos')).length === 0);
+const [doTec] = await como(atendente, `insert into ordens(cliente_id,aparelho_id,defeito,tecnico_id) values($1,$2,'tela',$3) returning id`, [balcao.id, ap.id, tec3]);
+await erro('técnico não lança em ordem de outro', () => como(tec3, 'select usar_peca($1,$2,1)', [nova.id, peca.id]));
+await como(tec3, 'select usar_peca($1,$2,2)', [doTec.id, peca.id]);
+confere('peça usada baixa o estoque e soma o custo', (await qtd()) === 1 && (await custoDe(doTec.id)) === 160);
+confere('a peça fica marcada no mínimo', (await dono('select no_minimo m from pecas where id=$1', [peca.id]))[0].m === true);
+confere('técnico vê o lançamento e não vê o custo', (await como(tec3, 'select * from estoque_movimentos')).length === 1
+  && (await como(tec3, 'select * from movimento_custos')).length === 0 && (await como(tec3, 'select * from ordem_custos')).length === 0);
+await erro('não usa mais do que existe', () => como(tec3, 'select usar_peca($1,$2,5)', [doTec.id, peca.id]));
+const [uso] = await dono(`select id from estoque_movimentos where tipo='uso'`);
+await como(tec3, 'select estornar_uso($1)', [uso.id]);
+confere('devolver a peça repõe o estoque e tira o custo', (await qtd()) === 3 && (await custoDe(doTec.id)) === null);
+await erro('a mesma peça não é devolvida duas vezes', () => como(tec3, 'select estornar_uso($1)', [uso.id]));
+await como(gerente, 'insert into ordem_custos values($1,25)', [doTec.id]);
+await como(atendente, 'select usar_peca($1,$2,1)', [doTec.id, peca.id]);
+await como(atendente, 'select estornar_uso(max(id)) from estoque_movimentos where tipo=$1', ['uso']);
+confere('o custo digitado antes é preservado', (await custoDe(doTec.id)) === 25);
+await como(atendente, `update ordens set status='entregue' where id=$1`, [doTec.id]);
+await erro('técnico não lança em ordem entregue', () => como(tec3, 'select usar_peca($1,$2,1)', [doTec.id, peca.id]));
+
+// ===== migração 6: fotos =====
+const foto = (uid, o) => como(uid, `insert into storage.objects(bucket_id,name) values('fotos-entrada',$1) returning id`, [o + '/a.jpg']);
+confere('o armazenamento é privado', (await dono('select public p from storage.buckets'))[0].p === false);
+await foto(atendente, doTec.id);
+await foto(tec3, doTec.id);
+await foto(atendente, nova.id);
+await erro('técnico não envia foto para ordem de outro', () => foto(tec3, nova.id));
+await erro('cliente não envia foto', () => foto(ana, doTec.id));
+await erro('visitante não envia foto', () => foto('', doTec.id));
+await erro('foto sem ordem é recusada', () => foto(atendente, 'qualquer'));
+const vistas = async (uid) => (await como(uid, 'select * from storage.objects')).length;
+confere('balcão vê todas; técnico só as das ordens dele; cliente nenhuma', (await vistas(atendente)) === 3 && (await vistas(tec3)) === 2 && (await vistas(ana)) === 0);
+await nega('técnico não apaga foto', tec3, `delete from storage.objects where name like '${doTec.id}%'`);
+confere('nada vence antes de 6 meses', (await como(atendente, 'select * from fotos_vencidas()')).length === 0);
+await db.exec('alter table ordens disable trigger ordem_antes');
+await dono(`update ordens set entregue_em = now() - interval '7 months' where id=$1`, [doTec.id]);
+await db.exec('alter table ordens enable trigger ordem_antes');
+confere('vencem as fotos de ordens entregues há mais de 6 meses', (await como(atendente, 'select * from fotos_vencidas()')).length === 2
+  && (await como(ana, 'select * from fotos_vencidas()')).length === 0);
+const cheio6 = await contagem();
+for (const m of migracoes) await db.exec(sql(m));
+confere('as seis migrações rodam de novo sem perder dados', (await contagem()) === cheio6 && (await qtd()) === 3);
 
 console.log(falhas ? `\n${falhas} teste(s) falharam.` : '\nTodos os testes passaram.');
 process.exit(falhas ? 1 : 0);

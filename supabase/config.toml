@@ -1,3 +1,7 @@
 # A própria função confere o token e o cargo de quem chama.
 [functions.funcionarios]
 verify_jwt = false
+
+# Chamada pelo site sem login: a proteção é o CAPTCHA e os limites no banco.
+[functions.agendar]
+verify_jwt = false
