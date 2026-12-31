@@ -178,7 +178,7 @@ footer a{overflow-wrap:anywhere;min-width:0}
 .selo-g,#v-preco .selo-g{display:flex;align-items:center;gap:7px;width:fit-content;max-width:100%;margin:12px auto;padding:5px 14px 5px 10px;border-radius:999px;background:#fff;color:#0b1222;font-weight:700;font-size:.9375rem;line-height:1.3;cursor:default}
 .selo-g svg{width:22px;height:22px;flex:none}
 /* 20px em cima e embaixo nos três lugares; as margens descontam o espaço que os vizinhos já têm */
-.hero .selo-g{margin:4px auto 20px}
+.hero .selo-g{margin:4px 0 20px}
 #v-preco .selo-g{width:100%;box-sizing:border-box;justify-content:center;padding-inline:12px;margin:20px 0 6px}
 .resumo .selo-g{width:100%;box-sizing:border-box;justify-content:center;padding-inline:12px;margin:20px 0 8px}
 @media(min-width:861px){.hero .selo-g{margin-top:-8px}}
@@ -640,10 +640,6 @@ $('#v-prio').textContent='+ '+reais(TAXA_PRIORIDADE);catalogo();montaDias();troc
 if(location.protocol.startsWith('http'))fetch('precos.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.precos&&Date.parse(j.atualizado)>Date.parse(PRECOS.atualizado)){PRECOS=j;catalogo();pinta()}}).catch(()=>{});
 // topo: "Acompanhar conserto" se couber em uma linha; senão, só "Acompanhar" (mede, porque a letra do celular varia)
 function ajustaTopo(){const w=$('header .w');w.classList.remove('curto');if(innerWidth<360||w.scrollWidth>w.clientWidth)w.classList.add('curto')}
-// selo de cima: borda esquerda junto da do botão do WhatsApp (botões lado a lado ou um embaixo do outro)
-function alinhaSelo(){const s=$('.hero .selo-g'),z=$('.hero .acoes [data-zap]');s.style.marginLeft='';const b=z.getBoundingClientRect();s.style.marginLeft=(b.left-s.parentElement.getBoundingClientRect().left)+'px'}
-// abrir o "Ver preço" muda os botões de linha: realinha sempre que o bloco mudar de tamanho
-addEventListener('load',alinhaSelo);addEventListener('resize',alinhaSelo);document.fonts?.ready.then(alinhaSelo);new ResizeObserver(alinhaSelo).observe($('.hero .acoes'));
 addEventListener('load',ajustaTopo);addEventListener('resize',ajustaTopo);document.fonts?.ready.then(ajustaTopo);
 </script>
 <script src="busca.js"></script>
